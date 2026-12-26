@@ -19,8 +19,8 @@ export default function AdminDashboard() {
       .then(([analyticsRes, revenueRes]) => {
         setAnalytics(analyticsRes.data.analytics ?? analyticsRes.data);
 
-        const revenuePayload = revenueRes.data.revenue ?? revenueRes.data;
-        setRevenue(Array.isArray(revenuePayload) ? revenuePayload : []);
+        const daily: { _id: string; revenue: number }[] = revenueRes.data.dailyRevenue ?? [];
+        setRevenue(daily.map((day) => ({ date: day._id, revenue: day.revenue })));
       })
       .catch(() => toast.error("Failed to load analytics"))
       .finally(() => setIsLoading(false));
@@ -66,7 +66,7 @@ export default function AdminDashboard() {
                   <XAxis dataKey="date" tick={{ fontSize: 12 }} stroke="hsl(var(--muted-foreground))" />
                   <YAxis tick={{ fontSize: 12 }} stroke="hsl(var(--muted-foreground))" />
                   <Tooltip
-                    formatter={(value: number) => `₹${value.toLocaleString("en-IN")}`}
+                    formatter={(value) => `₹${Number(value).toLocaleString("en-IN")}`}
                     contentStyle={{
                       borderRadius: 12,
                       border: "1px solid hsl(var(--border))",

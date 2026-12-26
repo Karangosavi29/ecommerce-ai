@@ -1,10 +1,10 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Heart, Trash2, ShoppingCart } from "lucide-react";
+import { Heart, ShoppingCart } from "lucide-react";
 import useWishlistStore from "@/store/wishlistStore";
 import useCartStore from "@/store/cartStore";
 import Spinner from "@/components/shared/Spinner";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 
 export default function Wishlist() {
   const products = useWishlistStore((s) => s.products);
@@ -62,9 +62,9 @@ export default function Wishlist() {
               Save products you love and find them here later.
             </p>
           </div>
-          <Button asChild>
-            <Link to="/">Browse Products</Link>
-          </Button>
+          <Link to="/" className={buttonVariants()}>
+            Browse Products
+          </Link>
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">

@@ -1,8 +1,10 @@
 import axiosClient from "./axiosClient";
+import { fetchAllPages } from "./fetchAll";
 import type { ProductQueryParams } from "@/types";
 
 export const getProducts = (params: ProductQueryParams = {}) => {
-  return axiosClient.get("/products", { params });
+  if (params.page || params.limit) return axiosClient.get("/products", { params });
+  return fetchAllPages("/products", "products", params);
 };
 
 export const getCategories = () => {

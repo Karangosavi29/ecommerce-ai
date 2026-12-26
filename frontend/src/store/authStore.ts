@@ -14,6 +14,7 @@ import type {
   AuthCredentials,
   RegisterPayload,
   ApiErrorResponse,
+  ProfilePayload,
 } from "@/types";
 
 interface RateLimitedErrorResponse extends ApiErrorResponse {
@@ -30,7 +31,7 @@ interface AuthState {
   login: (creds: AuthCredentials) => Promise<boolean>;
   register: (data: RegisterPayload) => Promise<boolean>;
   logout: () => Promise<void>;
-  updateUserProfile: (data: Partial<RegisterPayload>) => Promise<boolean>;
+  updateUserProfile: (data: ProfilePayload) => Promise<boolean>;
 }
 
 const getErrorMessage = (err: unknown, fallback: string) => {

@@ -10,7 +10,6 @@ interface CheckoutOrderSummaryProps {
   items: CartItem[];
   subtotal: number;
   coupon?: AppliedCoupon | null;
-  onCouponChange: (coupon: AppliedCoupon | null) => void;
 }
 
 const FREE_SHIPPING_THRESHOLD = 500;
@@ -20,7 +19,6 @@ export function CheckoutOrderSummary({
   items,
   subtotal,
   coupon,
-  onCouponChange,
 }: CheckoutOrderSummaryProps) {
   const shippingEstimate = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : FLAT_SHIPPING_ESTIMATE;
   const discount = coupon?.discountAmount ?? 0;
@@ -51,7 +49,7 @@ export function CheckoutOrderSummary({
       </div>
 
       <div className="mt-4 border-t border-border pt-4">
-        <CouponInput orderValue={subtotal} onPreview={onCouponChange} />
+        <CouponInput orderValue={subtotal} />
       </div>
 
       <div className="mt-4 space-y-2 border-t border-border pt-4">

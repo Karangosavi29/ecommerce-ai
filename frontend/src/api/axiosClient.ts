@@ -46,6 +46,7 @@ axiosClient.interceptors.response.use(
 
     if (status === 401 && originalRequest && !originalRequest._retry && !isAuthEndpoint) {
       if (isRefreshing) {
+        originalRequest._retry = true;
         return new Promise<void>((resolve, reject) => {
           pendingQueue.push({ resolve, reject });
         })
@@ -60,10 +61,17 @@ axiosClient.interceptors.response.use(
         await axiosClient.post("/auth/refresh-token");
         processQueue(null);
         return axiosClient(originalRequest);
-      } catch (refreshError) {
-        processQueue(refreshError);
-        axiosClient.onRefreshFailed?.();
-        return Promise.reject(refreshError);
+      } catch {
+        // Another tab may have refreshed first and already set new cookies, so try once more.
+        try {
+          const response = await axiosClient(originalRequest);
+          processQueue(null);
+          return response;
+        } catch (retryError) {
+          processQueue(retryError);
+          if ((retryError as AxiosError).response?.status === 401) axiosClient.onRefreshFailed?.();
+          return Promise.reject(retryError);
+        }
       } finally {
         isRefreshing = false;
       }

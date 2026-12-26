@@ -1,4 +1,5 @@
 import axiosClient from "./axiosClient";
+import { fetchAllPages } from "./fetchAll";
 import type { ShippingAddress } from "@/types";
 
 export const createOrder = (data: {
@@ -12,7 +13,7 @@ export const createOrder = (data: {
 };
 
 export const getMyOrders = () => {
-  return axiosClient.get("/orders/my-orders");
+  return fetchAllPages("/orders/my-orders", "orders");
 };
 
 export const getOrderById = (orderId: string) => {

@@ -1,6 +1,8 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
+import { AxiosError } from "axios";
+import Spinner from "@/components/shared/Spinner";
 import useCartStore from "@/store/cartStore";
 import useCouponStore from "@/store/couponStore";
 import { useAuth } from "@/hooks/useAuth";
@@ -11,7 +13,10 @@ import { AddressForm } from "@/components/checkout/AddressForm";
 import { OrderMethod } from "@/components/checkout/OrderMethod";
 import { CheckoutOrderSummary } from "@/components/checkout/CheckoutOrderSummary";
 import { OrderSuccessOverlay } from "@/components/checkout/OrderSuccessOverlay";
-import type { ShippingAddress } from "@/types";
+import type { ApiErrorResponse, ShippingAddress } from "@/types";
+
+const serverMessage = (err: unknown, fallback: string) =>
+  (err as AxiosError<ApiErrorResponse>).response?.data?.message || fallback;
 
 type FormErrors = Partial<Record<keyof ShippingAddress, string>>;
 
@@ -20,9 +25,15 @@ export default function Checkout() {
   const { user } = useAuth();
   const items = useCartStore((state) => state.items);
   const clear = useCartStore((state) => state.clear);
+  const hasFetched = useCartStore((state) => state.hasFetched);
+  const fetchCart = useCartStore((state) => state.fetchCart);
+
+  // Reload so a refresh or a direct visit shows the cart at current prices.
+  useEffect(() => {
+    fetchCart();
+  }, [fetchCart]);
 
   const coupon = useCouponStore((state) => state.coupon);
-  const setCoupon = useCouponStore((state) => state.setCoupon);
   const clearCoupon = useCouponStore((state) => state.clearCoupon);
 
   const [address, setAddress] = useState<ShippingAddress>({
@@ -149,7 +160,11 @@ export default function Checkout() {
               navigate(`/orders/${realOrderId}`, { replace: true });
             }, 1400);
           } catch (err) {
-            toast.error("Payment verification failed. Contact support if amount was deducted.");
+            // e.g. sold out while paying: the server says whether a refund has started
+            toast.error(serverMessage(err, "We could not confirm your payment. Contact us if money was deducted."), {
+              duration: 10000,
+            });
+            fetchCart();
           } finally {
             setIsPaying(false);
           }
@@ -162,10 +177,13 @@ export default function Checkout() {
 
       razorpay.open();
     } catch (err) {
-      toast.error("Failed to start payment. Please try again.");
+      toast.error(serverMessage(err, "Failed to start payment. Please try again."));
+      fetchCart();
       setIsPaying(false);
     }
   };
+
+  if (!hasFetched && items.length === 0) return <Spinner fullScreen />;
 
   if (items.length === 0) {
     return (
@@ -191,7 +209,6 @@ export default function Checkout() {
           items={items}
           subtotal={subtotal}
           coupon={coupon}
-          onCouponChange={setCoupon}
         />
       </div>
 

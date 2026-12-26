@@ -36,7 +36,7 @@ export default function Register() {
     else if (!emailRegex.test(email)) newErrors.email = "Enter a valid email";
 
     if (!password) newErrors.password = "Password is required";
-    else if (password.length < 6) newErrors.password = "Password must be at least 6 characters";
+    else if (password.length < 8) newErrors.password = "Password must be at least 8 characters";
 
     if (!confirmPassword) newErrors.confirmPassword = "Please confirm your password";
     else if (confirmPassword !== password) newErrors.confirmPassword = "Passwords do not match";

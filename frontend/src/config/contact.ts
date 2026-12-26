@@ -1,4 +1,4 @@
-export const WHATSAPP_NUMBER = "917038188599";
+export const WHATSAPP_NUMBER = import.meta.env.VITE_WHATSAPP_NUMBER || "917038188599";
 
 export const STORE_ADDRESS = "SHREE GIRI ELECTRONIC, 45, Mandai - Dhamankar Naka Rd, Zaitunpura, Samad Nagar, Mandai, Bhiwandi, Maharashtra 421308";
 export const STORE_HOURS = "10am - 11pm, Mon - Sun";

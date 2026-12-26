@@ -5,9 +5,9 @@ export const createPaymentOrder = (orderId: string) => {
 };
 
 export const verifyPayment = (data: {
-  razorpay_order_id: string;
-  razorpay_payment_id: string;
-  razorpay_signature: string;
+  razorpayOrderId: string;
+  razorpayPaymentId: string;
+  razorpaySignature: string;
   orderId: string;
 }) => {
   return axiosClient.post("/payment/verify", data);

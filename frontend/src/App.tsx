@@ -5,6 +5,8 @@ import { Toaster } from "react-hot-toast";
 
 import { useAuth } from "@/hooks/useAuth";
 import useWishlistStore from "@/store/wishlistStore";
+import useCartStore from "@/store/cartStore";
+import useCouponStore from "@/store/couponStore";
 import MainLayout from "@/components/layout/MainLayout";
 import AdminLayout from "@/components/layout/AdminLayout";
 import ProtectedRoute from "@/components/shared/ProtectedRoute";
@@ -32,7 +34,7 @@ import Wishlist from "@/pages/Wishlist";
 
 
 function App() {
-  const { checkAuth, isAuthenticated } = useAuth();
+  const { checkAuth, isAuthenticated, isLoading } = useAuth();
   const fetchWishlist = useWishlistStore((s) => s.fetchWishlist);
 
   useEffect(() => {
@@ -40,10 +42,16 @@ function App() {
   }, [checkAuth]);
 
   useEffect(() => {
+    if (isLoading) return;
     if (isAuthenticated) {
       fetchWishlist();
+      useCartStore.getState().fetchCart(); // keeps the header badge right after a reload
+    } else {
+      useCartStore.getState().reset();
+      useWishlistStore.getState().reset();
+      useCouponStore.getState().clearCoupon();
     }
-  }, [isAuthenticated, fetchWishlist]);
+  }, [isAuthenticated, isLoading, fetchWishlist]);
 
   return (
     <BrowserRouter>

@@ -1,11 +1,9 @@
 import { useState, useEffect, useCallback } from "react";
-import toast from "react-hot-toast";
-import { AxiosError } from "axios";
 import { Search, Plus, X, ArrowUp, ArrowDown } from "lucide-react";
 import { getProducts } from "@/api/products.api";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import type { Product, ApiErrorResponse } from "@/types";
+import type { Product } from "@/types";
 
 interface ProductPickerProps {
   selected: Product[];

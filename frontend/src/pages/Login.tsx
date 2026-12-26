@@ -59,7 +59,6 @@ export default function Login() {
     else if (!emailRegex.test(email)) newErrors.email = "Enter a valid email";
 
     if (!password) newErrors.password = "Password is required";
-    else if (password.length < 6) newErrors.password = "Password must be at least 6 characters";
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;

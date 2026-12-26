@@ -9,9 +9,7 @@ import { cn } from "@/lib/utils";
 import type { Product } from "@/types";
 
 
-interface EnrichedProduct extends Product {
-  brand?: string;
-}
+type EnrichedProduct = Product;
 
 interface ProductCardProps {
   product: EnrichedProduct;
@@ -19,7 +17,8 @@ interface ProductCardProps {
 }
 
 export default function ProductCard({ product, onQuickView }: ProductCardProps) {
-  const { _id, name, category, imageUrl, brand, mrp, ratings } = product;
+  const { _id, name, category, imageUrl, brand, mrp } = product;
+  const rating = product.numReviews ? product.averageRating : undefined; // none until reviewed
   const stock = typeof product.stock === "number" ? product.stock : Number(product.stock) || 0;
   const price = typeof product.price === "number" ? product.price : Number(product.price) || 0;
   const outOfStock = stock <= 0;
@@ -142,18 +141,18 @@ export default function ProductCard({ product, onQuickView }: ProductCardProps) 
               {name}
             </h3>
 
-            {typeof ratings === "number" && (
-              <div className="flex items-center gap-0.5" aria-label={`Rated ${ratings.toFixed(1)} out of 5`}>
+            {typeof rating === "number" && (
+              <div className="flex items-center gap-0.5" aria-label={`Rated ${rating.toFixed(1)} out of 5`}>
                 {Array.from({ length: 5 }).map((_, i) => (
                   <Star
                     key={i}
                     className={cn(
                       "h-3.5 w-3.5",
-                      i < Math.round(ratings) ? "fill-warning text-warning" : "fill-muted text-muted"
+                      i < Math.round(rating) ? "fill-warning text-warning" : "fill-muted text-muted"
                     )}
                   />
                 ))}
-                <span className="ml-1 text-xs font-medium text-muted-foreground">{ratings.toFixed(1)}</span>
+                <span className="ml-1 text-xs font-medium text-muted-foreground">{rating.toFixed(1)}</span>
               </div>
             )}
 

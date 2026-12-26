@@ -29,14 +29,8 @@ export default function OrderDetail() {
       .finally(() => setIsLoading(false));
   }, [orderId]);
 
-  const handleCancelled = (responseData?: unknown) => {
-    const data = responseData as { order?: Order } | Order | undefined;
-    if (data) {
-      setOrder((data as { order?: Order }).order ?? (data as Order));
-    } else {
-      setOrder((prev) => (prev ? { ...prev, orderStatus: "cancelled" } : prev));
-    }
-  };
+  // The response is the updated order, including its new payment status.
+  const handleCancelled = (updated?: unknown) => setOrder(updated as Order);
 
   if (isLoading) return <Spinner fullScreen />;
 

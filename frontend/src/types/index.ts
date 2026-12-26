@@ -6,7 +6,14 @@ export interface Product {
   imageUrl: string;
   category: string;
   stock: number;
-  ratings?: number;
+  mrp?: number | null;
+  brand?: string;
+  averageRating?: number;
+  numReviews?: number;
+  images?: ProductImage[];
+  cloudinaryId?: string;
+  specifications?: { key: string; value: string }[];
+  createdAt?: string;
   [key: string]: unknown;
 }
 
@@ -103,6 +110,8 @@ export interface ProductFormData {
 
 export interface CartItem {
   product: string;
+  stock?: number;
+  available?: boolean;
   name: string;
   price: number;
   imageUrl: string;
@@ -118,4 +127,39 @@ export interface Cart {
   createdAt: string;
   updatedAt: string;
   [key: string]: unknown;
+}
+
+export interface ProductImage {
+  url: string;
+  cloudinaryId: string;
+}
+
+export interface User {
+  _id: string;
+  name: string;
+  email: string;
+  role: "customer" | "admin";
+  phone?: string;
+}
+
+export interface AuthCredentials {
+  email: string;
+  password: string;
+}
+
+export interface RegisterPayload extends AuthCredentials {
+  name: string;
+}
+
+export interface ProfilePayload {
+  name?: string;
+  email?: string;
+  currentPassword?: string;
+}
+
+export interface ApiErrorResponse {
+  success: false;
+  statusCode: number;
+  message: string;
+  errors?: { field: string; message: string }[];
 }

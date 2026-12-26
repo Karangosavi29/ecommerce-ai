@@ -1,6 +1,6 @@
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CouponInput } from "@/components/cart/CouponInput";
+import useCouponStore from "@/store/couponStore";
 
 interface OrderSummaryProps {
   subtotal: number;
@@ -14,9 +14,7 @@ const FLAT_SHIPPING_ESTIMATE = 50;
 export function OrderSummary({ subtotal, onCheckout }: OrderSummaryProps) {
   const shippingEstimate = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : FLAT_SHIPPING_ESTIMATE;
 
-  const [couponPreview, setCouponPreview] = useState<{ code: string; discountAmount: number } | null>(
-    null
-  );
+  const couponPreview = useCouponStore((state) => state.coupon);
 
   const discount = couponPreview?.discountAmount ?? 0;
   const estimatedTotal = subtotal + shippingEstimate - discount;
@@ -26,7 +24,7 @@ export function OrderSummary({ subtotal, onCheckout }: OrderSummaryProps) {
       <h2 className="mb-4 text-lg font-bold text-foreground">Order Summary</h2>
 
       <div className="mb-4">
-        <CouponInput orderValue={subtotal} onPreview={setCouponPreview} />
+        <CouponInput orderValue={subtotal} />
       </div>
 
       <div className="space-y-2 border-t border-border pt-4">

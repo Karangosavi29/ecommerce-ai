@@ -13,6 +13,7 @@ import type { CartItem, ApiErrorResponse } from "@/types";
 interface CartState {
   items: CartItem[];
   isLoading: boolean;
+  hasFetched: boolean;
   isMutating: boolean;
   itemCount: number;
   fetchCart: () => Promise<void>;
@@ -20,6 +21,7 @@ interface CartState {
   updateItem: (productId: string, quantity: number) => Promise<void>;
   removeItem: (productId: string) => Promise<void>;
   clear: () => Promise<void>;
+  reset: () => void;
 }
 
 const getErrorMessage = (err: unknown, fallback: string) => {
@@ -30,6 +32,7 @@ const getErrorMessage = (err: unknown, fallback: string) => {
 const useCartStore = create<CartState>((set, get) => ({
   items: [],
   isLoading: false,
+  hasFetched: false,
   isMutating: false,
   itemCount: 0,
 
@@ -45,7 +48,7 @@ const useCartStore = create<CartState>((set, get) => ({
     } catch (err) {
       // Not logged in or empty cart — fail quietly, don't toast on background fetch
     } finally {
-      set({ isLoading: false });
+      set({ isLoading: false, hasFetched: true });
     }
   },
 
@@ -94,6 +97,9 @@ const useCartStore = create<CartState>((set, get) => ({
       toast.error(getErrorMessage(err, "Failed to remove item"));
     }
   },
+
+  // Forget the previous account's cart on sign-out, without touching the server.
+  reset: () => set({ items: [], itemCount: 0, hasFetched: false }),
 
   clear: async () => {
     try {

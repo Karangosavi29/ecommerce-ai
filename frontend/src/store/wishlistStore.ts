@@ -24,6 +24,7 @@ interface WishlistState {
   has: (productId: string) => boolean;
   toggle: (productId: string) => Promise<void>;
   clear: () => Promise<void>;
+  reset: () => void;
 }
 
 const getErrorMessage = (err: unknown, fallback: string) => {
@@ -95,6 +96,8 @@ const useWishlistStore = create<WishlistState>((set, get) => ({
       set({ isMutating: false });
     }
   },
+
+  reset: () => set({ ids: [], products: [], hasFetched: false }),
 
   clear: async () => {
     try {

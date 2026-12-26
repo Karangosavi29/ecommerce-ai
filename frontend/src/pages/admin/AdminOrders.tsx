@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, Fragment } from "react";
 import toast from "react-hot-toast";
+import type { AxiosError } from "axios";
 import { ChevronDown, ChevronUp, Search } from "lucide-react";
 import { getAdminOrders, updateOrderStatus } from "@/api/admin.api";
 import Spinner from "@/components/shared/Spinner";
@@ -7,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { OrderStatusSelect } from "@/components/admin/OrderStatusSelect";
-import type { Order } from "@/types";
+import type { ApiErrorResponse, Order } from "@/types";
 
 // Small helper so payment method + status render consistently.
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
@@ -69,8 +70,8 @@ export default function AdminOrders() {
       );
 
       toast.success("Order status updated");
-    } catch {
-      toast.error("Failed to update status");
+    } catch (err) {
+      toast.error((err as AxiosError<ApiErrorResponse>).response?.data?.message || "Failed to update status");
     } finally {
       setUpdatingId(null);
     }
@@ -82,7 +83,7 @@ export default function AdminOrders() {
     // not real orders. COD/WhatsApp orders are unaffected since "pending"
     // payment is expected for them until delivery.
     const visibleOrders = orders.filter(
-      (order) => !(order.paymentMethod === "razorpay" && order.paymentStatus !== "paid")
+      (order) => !(order.paymentMethod === "razorpay" && ["pending", "failed"].includes(order.paymentStatus))
     );
 
     if (!search.trim()) return visibleOrders;

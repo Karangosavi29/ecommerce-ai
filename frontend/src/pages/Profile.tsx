@@ -12,6 +12,7 @@ import { AvatarInitials } from "@/components/shared/AvatarInitials";
 interface FormErrors {
   name?: string;
   email?: string;
+  currentPassword?: string;
 }
 
 export default function Profile() {
@@ -19,6 +20,8 @@ export default function Profile() {
 
   const [name, setName] = useState(user?.name || "");
   const [email, setEmail] = useState(user?.email || "");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const emailChanged = email.trim().toLowerCase() !== user?.email;
   const [errors, setErrors] = useState<FormErrors>({});
   const [isDirty, setIsDirty] = useState(false);
 
@@ -30,6 +33,8 @@ export default function Profile() {
     if (!email.trim()) newErrors.email = "Email is required";
     else if (!emailRegex.test(email)) newErrors.email = "Enter a valid email";
 
+    if (emailChanged && !currentPassword) newErrors.currentPassword = "Enter your current password to change your email";
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -38,8 +43,13 @@ export default function Profile() {
     e.preventDefault();
     if (!validate()) return;
 
-    const success = await updateUserProfile({ name, email });
-    if (success) setIsDirty(false);
+    const success = await updateUserProfile(
+      emailChanged ? { name, email, currentPassword } : { name }
+    );
+    if (success) {
+      setIsDirty(false);
+      setCurrentPassword("");
+    }
   };
 
   return (
@@ -126,6 +136,22 @@ export default function Profile() {
                 />
                 {errors.email && <p className="text-sm text-destructive">{errors.email}</p>}
               </div>
+
+              {emailChanged && (
+                <div className="space-y-2">
+                  <Label htmlFor="currentPassword">Current password</Label>
+                  <Input
+                    id="currentPassword"
+                    type="password"
+                    autoComplete="current-password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    disabled={isSubmitting}
+                    aria-invalid={!!errors.currentPassword}
+                  />
+                  {errors.currentPassword && <p className="text-sm text-destructive">{errors.currentPassword}</p>}
+                </div>
+              )}
 
               <Button type="submit" disabled={isSubmitting || !isDirty}>
                 {isSubmitting ? "Saving..." : "Save changes"}

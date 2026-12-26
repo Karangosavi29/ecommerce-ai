@@ -155,9 +155,7 @@ export default function ProductDetail() {
 
   const outOfStock = product.stock <= 0;
 
-  const hasRating =
-    typeof product.ratings === "number" &&
-    product.ratings > 0;
+  const hasRating = !!product.numReviews && !!product.averageRating;
 
   const hasDiscount =
     !!product.mrp &&
@@ -238,14 +236,14 @@ export default function ProductDetail() {
               {hasRating && (
                 <div
                   className="mt-2.5 flex items-center gap-1.5"
-                  aria-label={`Rated ${product.ratings} out of 5`}
+                  aria-label={`Rated ${product.averageRating} out of 5`}
                 >
                   {Array.from({ length: 5 }).map((_, i) => (
                     <Star
                       key={i}
                       className={cn(
                         "h-4 w-4",
-                        i < Math.round(product.ratings as number)
+                        i < Math.round(product.averageRating as number)
                           ? "fill-warning text-warning"
                           : "fill-muted text-muted"
                       )}
@@ -253,7 +251,7 @@ export default function ProductDetail() {
                   ))}
 
                   <span className="text-sm font-medium text-muted-foreground">
-                    {(product.ratings as number).toFixed(1)}
+                    {(product.averageRating as number).toFixed(1)}
                   </span>
                 </div>
               )}

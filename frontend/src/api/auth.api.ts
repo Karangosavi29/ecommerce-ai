@@ -1,5 +1,5 @@
 import axiosClient from "./axiosClient";
-import type { AuthCredentials, RegisterPayload } from "@/types";
+import type { AuthCredentials, RegisterPayload, ProfilePayload } from "@/types";
 
 export const registerUser = (data: RegisterPayload) => {
   return axiosClient.post("/auth/register", data);
@@ -21,6 +21,6 @@ export const getCurrentUser = () => {
   return axiosClient.get("/auth/me");
 };
 
-export const updateProfile = (data: Partial<RegisterPayload>) => {
+export const updateProfile = (data: ProfilePayload) => {
   return axiosClient.put("/auth/profile", data);
 };
