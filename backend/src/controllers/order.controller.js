@@ -34,9 +34,14 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
     return res.status(200).json(new ApiResponse(200, order, "Order status updated"));
 });
 
+const retryRefund = asyncHandler(async (req, res) => {
+    const order = await orderService.retryRefund(req.params.orderId);
+    return res.status(200).json(new ApiResponse(200, order, "Refund started"));
+});
+
 const getOrderByIdAdmin = asyncHandler(async (req, res) => {
     const order = await orderService.getOrderByIdAdmin(req.params.orderId);
     return res.status(200).json(new ApiResponse(200, order, "Order fetched successfully"));
 });
 
-export { createOrder, getMyOrders, getOrderById, cancelOrder, getAllOrders, updateOrderStatus, getOrderByIdAdmin };
+export { createOrder, getMyOrders, getOrderById, cancelOrder, getAllOrders, updateOrderStatus, getOrderByIdAdmin, retryRefund };

@@ -8,6 +8,7 @@ import {
   updateProfile,
 } from "../controllers/auth.controller.js";
 import { verifyJWT } from "../middleware/auth.middleware.js";
+import { authLimiter } from "../middleware/rateLimiter.middleware.js";
 import {
   validateRegister,
   validateLogin,
@@ -21,6 +22,6 @@ router.post("/login", validateLogin, loginUser);
 router.post("/refresh-token", refreshAccessToken);
 router.post("/logout", verifyJWT, logoutUser);
 router.get("/me", verifyJWT, getMe);
-router.put("/profile", verifyJWT, validateUpdateProfile, updateProfile);
+router.put("/profile", authLimiter, verifyJWT, validateUpdateProfile, updateProfile);
 
 export default router;

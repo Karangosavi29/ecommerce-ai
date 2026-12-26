@@ -13,6 +13,8 @@ const getClient = () => {
     client = new OpenAI({
       apiKey: process.env.GROQ_API_KEY,
       baseURL: "https://api.groq.com/openai/v1",
+      timeout: 20_000,
+      maxRetries: 1,
     });
   }
   return client;

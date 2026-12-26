@@ -1,18 +1,20 @@
 import jwt from "jsonwebtoken";
+import bcrypt from "bcryptjs";
 import userRepository from "../repositories/user.repository.js";
 import { ApiError } from "../utils/ApiError.js";
 import { hashToken } from "../utils/hashToken.js";
 
-const generateAndStoreTokens = async (userId) => {
+const issueTokens = async (userId) => {
     const user = await userRepository.findById(userId);
-    if (!user) throw new ApiError(500, "Something went wrong while generating tokens");
+    if (!user) throw new ApiError(401, "Invalid refresh token");
 
-    const accessToken = user.generateAccessToken();
-    const refreshToken = user.generateRefreshToken();
+    return { accessToken: user.generateAccessToken(), refreshToken: user.generateRefreshToken() };
+};
 
-    await userRepository.setRefreshTokenHash(userId, hashToken(refreshToken));
-
-    return { accessToken, refreshToken };
+const startSession = async (userId) => {
+    const tokens = await issueTokens(userId);
+    await userRepository.addRefreshHash(userId, hashToken(tokens.refreshToken));
+    return tokens;
 };
 
 const register = async ({ name, email, password, phone }) => {
@@ -20,27 +22,30 @@ const register = async ({ name, email, password, phone }) => {
     if (existing) throw new ApiError(409, "User with this email already exists");
 
     const created = await userRepository.create({ name, email, password, phone });
-    const { accessToken, refreshToken } = await generateAndStoreTokens(created._id);
+    const { accessToken, refreshToken } = await startSession(created._id);
     const safeUser = await userRepository.findByIdSafe(created._id);
 
     return { user: safeUser, accessToken, refreshToken };
 };
 
+// Compared against when the email is unknown, so both failures take the same time.
+const DUMMY_HASH = bcrypt.hashSync("no-such-user", 12);
+
 const login = async (email, password) => {
     const user = await userRepository.findByEmailWithPassword(email);
-    if (!user) throw new ApiError(404, "User does not exist");
+    const isValid = user ? await user.comparePassword(password) : await bcrypt.compare(password, DUMMY_HASH);
+    // One message for both cases, so login does not reveal which emails are registered.
+    if (!user || !isValid) throw new ApiError(401, "Invalid email or password");
 
-    const isValid = await user.comparePassword(password);
-    if (!isValid) throw new ApiError(401, "Invalid user credentials");
-
-    const { accessToken, refreshToken } = await generateAndStoreTokens(user._id);
+    const { accessToken, refreshToken } = await startSession(user._id);
     const safeUser = await userRepository.findByIdSafe(user._id);
 
     return { user: safeUser, accessToken, refreshToken };
 };
 
-const logout = async (userId) => {
-    await userRepository.clearRefreshToken(userId);
+// Signs out this device only.
+const logout = async (userId, refreshToken) => {
+    if (refreshToken) await userRepository.removeRefreshHash(userId, hashToken(refreshToken));
 };
 
 const refreshAccessToken = async (incomingRefreshToken) => {
@@ -53,14 +58,13 @@ const refreshAccessToken = async (incomingRefreshToken) => {
         throw new ApiError(401, "Invalid or expired refresh token");
     }
 
-    const user = await userRepository.findByIdWithRefreshHash(decoded._id);
-    if (!user || !user.refreshTokenHash) throw new ApiError(401, "Invalid refresh token");
+    const tokens = await issueTokens(decoded._id);
+    const { modifiedCount } = await userRepository.rotateRefreshHash(
+        decoded._id, hashToken(incomingRefreshToken), hashToken(tokens.refreshToken)
+    );
+    if (!modifiedCount) throw new ApiError(401, "Refresh token expired or already used");
 
-    if (hashToken(incomingRefreshToken) !== user.refreshTokenHash) {
-        throw new ApiError(401, "Refresh token expired or already used");
-    }
-
-    return generateAndStoreTokens(user._id); 
+    return tokens;
 };
 
 const getMe = async (userId) => userRepository.findByIdSafe(userId);

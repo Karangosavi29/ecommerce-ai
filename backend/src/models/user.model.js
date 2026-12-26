@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import crypto from "crypto";
 const userSchema = new mongoose.Schema(
     {
         name:{
@@ -36,10 +37,12 @@ const userSchema = new mongoose.Schema(
             state:String,
             pincode:String,
         },
-        refreshTokenHash: {
-            type: String,
-            select: false
-        } 
+        // one entry per signed-in device, newest last
+        refreshTokenHashes: {
+            type: [String],
+            select: false,
+            default: undefined
+        }
     },{timestamps:true}
 )
 
@@ -80,6 +83,7 @@ userSchema.methods.generateRefreshToken =function(){
         },
         process.env.REFRESH_TOKEN_SECRET,
         {
+            jwtid: crypto.randomUUID(), // two logins in the same second must get different tokens
             expiresIn:process.env.REFRESH_TOKEN_EXPIRY || "7d",
         }
     )

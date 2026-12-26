@@ -10,7 +10,7 @@ const findById = (id) => Product.findById(id);
 const create = (data) => Product.create(data);
 
 const updateById = (id, data) =>
-    Product.findByIdAndUpdate(id, data, { new: true, runValidators: true });
+    Product.findByIdAndUpdate(id, data, { returnDocument: "after", runValidators: true });
 
 const distinctCategories = (filter) => Product.distinct("category", filter);
 
@@ -19,14 +19,14 @@ const decrementStock = (productId, qty, session = null) =>
     Product.findOneAndUpdate(
         { _id: productId, stock: { $gte: qty } },
         { $inc: { stock: -qty } },
-        { new: true, session }
+        { returnDocument: "after", session }
     );
 
 const incrementStock = (productId, qty, session = null) =>
     Product.findOneAndUpdate(
         { _id: productId },
         { $inc: { stock: qty } },
-        { new: true, session }
+        { returnDocument: "after", session }
     );
 
 const findByFilterAdmin = (filter, { skip, limit }) =>

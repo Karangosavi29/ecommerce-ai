@@ -1,9 +1,9 @@
 import { Queue } from "bullmq";
-import redis from "../config/redis.js";
+import { queueConnection } from "../config/redis.js";
 
 // One queue for all email jobs
 const emailQueue = new Queue("emailQueue", {
-    connection: redis,
+    connection: queueConnection,
     defaultJobOptions: {
         attempts:  3,      // retry 3 times if fails
         backoff: {
@@ -15,23 +15,16 @@ const emailQueue = new Queue("emailQueue", {
     },
 });
 
-// Add order confirmation job
-const addOrderConfirmationJob = async (data) => {
-    await emailQueue.add("order_created", data);
-    console.log(`Job added: order_created for order ${data.orderId}`);
+// Deliberately not awaited: an email problem must never fail or stall an order or payment.
+const enqueue = (name, data) => {
+    emailQueue
+        .add(name, data)
+        .catch((err) => console.error(`Could not queue ${name} for order ${data.orderId}:`, err.message));
 };
 
-// Add payment success job
-const addPaymentSuccessJob = async (data) => {
-    await emailQueue.add("payment_success", data);
-    console.log(`Job added: payment_success for order ${data.orderId}`);
-};
-
-// Add order shipped job
-const addOrderShippedJob = async (data) => {
-    await emailQueue.add("order_shipped", data);
-    console.log(`Job added: order_shipped for order ${data.orderId}`);
-};
+const addOrderConfirmationJob = (data) => enqueue("order_created", data);
+const addPaymentSuccessJob = (data) => enqueue("payment_success", data);
+const addOrderShippedJob = (data) => enqueue("order_shipped", data);
 
 export {
     emailQueue,

@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import Review from "../models/review.model.js";
 
 const findByProduct = (productId, { skip, limit }) =>
@@ -14,14 +15,15 @@ const findByUserAndProduct = (userId, productId) => Review.findOne({ user: userI
 const create = (data) => Review.create(data);
 
 const updateByUserAndProduct = (userId, productId, data) =>
-    Review.findOneAndUpdate({ user: userId, product: productId }, { $set: data }, { new: true });
+    Review.findOneAndUpdate({ user: userId, product: productId }, { $set: data }, { returnDocument: "after" });
 
 const deleteByUserAndProduct = (userId, productId) =>
     Review.findOneAndDelete({ user: userId, product: productId });
 
 const getAggregateForProduct = (productId) =>
     Review.aggregate([
-        { $match: { product: productId } },
+        // aggregate() does not cast strings to ObjectId the way find() does
+        { $match: { product: new mongoose.Types.ObjectId(productId) } },
         { $group: { _id: null, avgRating: { $avg: "$rating" }, count: { $sum: 1 } } },
     ]);
 

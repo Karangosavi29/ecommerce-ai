@@ -40,7 +40,7 @@ export const aiProductDescription = asyncHandler(async (req, res) => {
   if (typeof name !== "string" || !name.trim()) {
     throw new ApiError(400, "name is required.");
   }
-  if (typeof category !== "string" || !category.trim()) {
+  if (typeof category !== "string" || !category.trim() || category.length > 100) {
     throw new ApiError(400, "category is required.");
   }
 
@@ -62,7 +62,7 @@ export const aiProductSpecifications = asyncHandler(async (req, res) => {
   if (typeof name !== "string" || !name.trim()) {
     throw new ApiError(400, "name is required.");
   }
-  if (typeof category !== "string" || !category.trim()) {
+  if (typeof category !== "string" || !category.trim() || category.length > 100) {
     throw new ApiError(400, "category is required.");
   }
 

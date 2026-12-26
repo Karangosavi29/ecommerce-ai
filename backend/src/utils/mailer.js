@@ -10,11 +10,14 @@ const transporter = nodemailer.createTransport({
     },
 });
 
+const escapeHtml = (value) =>
+    String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
 // Order confirmation email
 const sendOrderConfirmationEmail = async ({ to, name, orderId, items, totalAmount }) => {
     const itemRows = items
         .map((item) => `<tr>
-            <td style="padding:8px;border-bottom:1px solid #eee">${item.name}</td>
+            <td style="padding:8px;border-bottom:1px solid #eee">${escapeHtml(item.name)}</td>
             <td style="padding:8px;border-bottom:1px solid #eee">${item.quantity}</td>
             <td style="padding:8px;border-bottom:1px solid #eee">₹${item.price * item.quantity}</td>
         </tr>`)
@@ -25,7 +28,7 @@ const sendOrderConfirmationEmail = async ({ to, name, orderId, items, totalAmoun
         to,
         subject: `Order Confirmed #${orderId}`,
         html: `
-            <h2>Hi ${name}, your order is confirmed! 🎉</h2>
+            <h2>Hi ${escapeHtml(name)}, your order is confirmed! 🎉</h2>
             <p>Order ID: <strong>${orderId}</strong></p>
             <table style="width:100%;border-collapse:collapse">
                 <thead>
@@ -50,7 +53,7 @@ const sendPaymentSuccessEmail = async ({ to, name, orderId, totalAmount, payment
         to,
         subject: `Payment Received #${orderId}`,
         html: `
-            <h2>Hi ${name}, payment received! ✅</h2>
+            <h2>Hi ${escapeHtml(name)}, payment received! ✅</h2>
             <p>Order ID: <strong>${orderId}</strong></p>
             <p>Payment ID: <strong>${paymentId}</strong></p>
             <p>Amount Paid: <strong>₹${totalAmount}</strong></p>
@@ -66,7 +69,7 @@ const sendOrderShippedEmail = async ({ to, name, orderId }) => {
         to,
         subject: `Your Order Has Shipped #${orderId}`,
         html: `
-            <h2>Hi ${name}, your order is on the way! 🚚</h2>
+            <h2>Hi ${escapeHtml(name)}, your order is on the way! 🚚</h2>
             <p>Order ID: <strong>${orderId}</strong></p>
             <p>Your order has been shipped and will arrive soon.</p>
         `,

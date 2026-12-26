@@ -5,7 +5,7 @@ export const helmetMiddleware = helmet({
         directives: {
             defaultSrc: ["'self'"],
             imgSrc: ["'self'", "https://res.cloudinary.com", "https://placehold.co", "data:"],
-            connectSrc: ["'self'", process.env.CORS_ORIGIN].filter(Boolean),
+            connectSrc: ["'self'"],
             scriptSrc: ["'self'"],
             styleSrc: ["'self'", "'unsafe-inline'"],
         },

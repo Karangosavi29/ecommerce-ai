@@ -12,10 +12,10 @@ const uploadOncloudinary = async (Localfilepath) => {
         if (!Localfilepath) return null;
 
         const response = await cloudinary.uploader.upload(Localfilepath, {
-            resource_type: "auto"
+            resource_type: "image"
         });
 
-        console.log("file uploaded successfully", response.url);
+        console.log("file uploaded successfully", response.secure_url);
         fs.unlinkSync(Localfilepath);  // delete after success
         return response;
 

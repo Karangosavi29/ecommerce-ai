@@ -10,17 +10,17 @@ const addProduct = (userId, productId) =>
     Wishlist.findOneAndUpdate(
         { user: userId },
         { $addToSet: { products: productId } },
-        { new: true, upsert: true }
+        { returnDocument: "after", upsert: true }
     ).populate("products", "name price imageUrl isActive stock category");
 
 const removeProduct = (userId, productId) =>
     Wishlist.findOneAndUpdate(
         { user: userId },
         { $pull: { products: productId } },
-        { new: true }
+        { returnDocument: "after" }
     ).populate("products", "name price imageUrl isActive stock category");
 
 const clear = (userId) =>
-    Wishlist.findOneAndUpdate({ user: userId }, { $set: { products: [] } }, { new: true });
+    Wishlist.findOneAndUpdate({ user: userId }, { $set: { products: [] } }, { returnDocument: "after" });
 
 export default { findByUser, addProduct, removeProduct, clear };

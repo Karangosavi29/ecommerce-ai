@@ -10,6 +10,8 @@ import { validateObjectId } from "../middleware/validateObjectId.js";
 import {
   validateApplyCoupon,
   validateCreateCoupon,
+  validateUpdateCoupon,
+  validatePagination,
 } from "../validators/coupon.validator.js";
 
 const router = Router();
@@ -20,7 +22,7 @@ router.post("/preview", validateApplyCoupon, previewCoupon);
 
 // Admin
 router.post("/", adminOnly, validateCreateCoupon, createCoupon);
-router.put("/:id", adminOnly, validateObjectId("id"), updateCoupon);
-router.get("/", adminOnly, listCoupons);
+router.put("/:id", adminOnly, validateObjectId("id"), validateUpdateCoupon, updateCoupon);
+router.get("/", adminOnly, validatePagination, listCoupons);
 
 export default router;

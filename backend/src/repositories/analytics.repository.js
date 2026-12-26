@@ -8,7 +8,7 @@ const countActiveProducts = () => Product.countDocuments({ isActive: true });
 
 const getTotalRevenue = () =>
     Order.aggregate([
-        { $match: { paymentStatus: "paid" } },
+        { $match: { paymentStatus: "paid", orderStatus: { $ne: "cancelled" } } },
         { $group: { _id: null, total: { $sum: "$totalAmount" } } },
     ]);
 
@@ -27,7 +27,7 @@ const getRecentOrders = (limit = 5) =>
 
 const getDailyRevenue = (since) =>
     Order.aggregate([
-        { $match: { paymentStatus: "paid", createdAt: { $gte: since } } },
+        { $match: { paymentStatus: "paid", orderStatus: { $ne: "cancelled" }, createdAt: { $gte: since } } },
         {
             $group: {
                 _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } },
@@ -40,7 +40,7 @@ const getDailyRevenue = (since) =>
 
 const getTopProducts = (limit = 5) =>
     Order.aggregate([
-        { $match: { paymentStatus: "paid" } },
+        { $match: { paymentStatus: "paid", orderStatus: { $ne: "cancelled" } } },
         { $unwind: "$items" },
         {
             $group: {

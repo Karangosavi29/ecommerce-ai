@@ -14,7 +14,7 @@ const upsertProductIds = (key, productIds) =>
   HomeSection.findOneAndUpdate(
     { key },
     { key, title: SECTION_DEFAULTS[key], productIds },
-    { new: true, upsert: true, setDefaultsOnInsert: true }
+    { returnDocument: "after", upsert: true, setDefaultsOnInsert: true }
   ).populate("productIds");
 
 export default { findByKey, findAll, upsertProductIds, SECTION_DEFAULTS };

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ApiError } from "../utils/ApiError.js";
+import { validateBody } from "../utils/validate.js";
 
 const objectIdString = z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid order ID");
 
@@ -12,15 +12,5 @@ const verifyPaymentSchema = z.object({
     orderId: objectIdString,
 });
 
-const validateBody = (schema) => (req, res, next) => {
-    const result = schema.safeParse(req.body);
-    if (!result.success) {
-        const fieldErrors = result.error.issues.map((e) => ({ field: e.path.join("."), message: e.message }));
-        return next(new ApiError(400, "Validation failed", fieldErrors));
-    }
-    req.body = result.data;
-    next();
-};
-
 export const validateCreateRazorpayOrder = validateBody(createRazorpayOrderSchema);
-export const validateVerifyPayment = validateBody(verifyPaymentSchema); 
+export const validateVerifyPayment = validateBody(verifyPaymentSchema);

@@ -44,6 +44,9 @@ export const validateAIAssistant = (req, res, next) => {
     if (!Array.isArray(history)) {
       throw new ApiError(400, "history must be an array.");
     }
+    if (history.length > 20) {
+      throw new ApiError(400, "history can hold at most 20 turns.");
+    }
     for (const turn of history) {
       if (!turn || typeof turn !== "object") {
         throw new ApiError(400, "each history entry must be an object with role and content.");

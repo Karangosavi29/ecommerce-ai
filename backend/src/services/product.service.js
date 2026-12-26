@@ -3,6 +3,7 @@ import { ApiError } from "../utils/ApiError.js";
 import { uploadOncloudinary } from "../config/cloudinary.js";
 import { getCache, setCache, deleteCache, deleteCachePattern } from "../utils/cache.js";
 import fs from "fs/promises";
+import { z } from "zod";
 
 const PRODUCTS_TTL   = 300;
 const PRODUCT_TTL    = 600;
@@ -89,10 +90,22 @@ const uploadImages = async (files) => {
             const uploaded = await uploadOncloudinary(file.path);
             if (!uploaded) throw new ApiError(500, "Image upload failed");
             await fs.unlink(file.path).catch(() => {});
-            return { url: uploaded.url, cloudinaryId: uploaded.public_id };
+            return { url: uploaded.secure_url, cloudinaryId: uploaded.public_id };
         })
     );
     return uploads;
+};
+
+// Multipart fields arrive as strings, so these two are JSON that must be checked.
+const specificationsSchema = z.array(z.object({ key: z.string().trim().min(1), value: z.string().trim().min(1) })).max(50);
+const imagesSchema = z.array(z.object({ url: z.string().url(), cloudinaryId: z.string().default("") })).max(MAX_IMAGES);
+
+const parseJsonField = (raw, schema, name) => {
+    try {
+        return schema.parse(JSON.parse(raw));
+    } catch {
+        throw new ApiError(400, `Invalid ${name}`);
+    }
 };
 
 const createProduct = async ({ name, description, price, mrp, stock, category, specifications }, files) => {
@@ -100,13 +113,7 @@ const createProduct = async ({ name, description, price, mrp, stock, category, s
     if (mrp !== undefined) productData.mrp = mrp;
 
     if (specifications !== undefined) {
-        try {
-            productData.specifications = typeof specifications === "string"
-                ? JSON.parse(specifications)
-                : specifications;
-        } catch {
-            throw new ApiError(400, "Invalid specifications format");
-        }
+        productData.specifications = parseJsonField(specifications, specificationsSchema, "specifications");
     }
 
     if (files && files.length > 0) {
@@ -128,31 +135,22 @@ const updateProduct = async (id, updateData, files) => {
     const data = { ...updateData };
 
   
-    let keptImages = existing.images ?? [];
-    if (typeof data.existingImages === "string") {
-        try {
-            keptImages = JSON.parse(data.existingImages);
-        } catch {
-            throw new ApiError(400, "Invalid existingImages format");
-        }
-    }
+    const imagesEdited = data.existingImages !== undefined;
+    const keptImages = imagesEdited
+        ? parseJsonField(data.existingImages, imagesSchema, "existingImages")
+        : (existing.images ?? []);
     delete data.existingImages;
 
-    if (typeof data.specifications === "string") {
-        try {
-            data.specifications = JSON.parse(data.specifications);
-        } catch {
-            throw new ApiError(400, "Invalid specifications format");
-        }
+    if (data.specifications !== undefined) {
+        data.specifications = parseJsonField(data.specifications, specificationsSchema, "specifications");
     }
-    
 
     let newImages = [];
     if (files && files.length > 0) {
         newImages = await uploadImages(files);
     }
 
-    if (keptImages.length > 0 || newImages.length > 0) {
+    if (imagesEdited || newImages.length > 0) {
         const combinedImages = [...keptImages, ...newImages].slice(0, MAX_IMAGES);
         data.images = combinedImages;
         data.imageUrl = combinedImages[0]?.url ?? "";

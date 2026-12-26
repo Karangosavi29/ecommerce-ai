@@ -73,6 +73,10 @@ const orderSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    // no default: older orders have no value and are treated as counted
+    couponCounted: { type: Boolean },
+    refundStatus: { type: String, enum: ["none", "pending", "initiated", "failed"], default: "none" },
+    refundId: { type: String },
     razorpayOrderId: { type: String },
     razorpayPaymentId: { type: String },
     razorpaySignature: { type: String },
@@ -87,5 +91,10 @@ const orderSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+
+orderSchema.index({ user: 1, createdAt: -1 });
+orderSchema.index({ razorpayOrderId: 1 });
+orderSchema.index({ orderStatus: 1, createdAt: -1 });
+orderSchema.index({ createdAt: -1 });
 
 export const Order = mongoose.model("Order", orderSchema);

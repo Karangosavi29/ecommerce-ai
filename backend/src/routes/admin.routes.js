@@ -30,6 +30,6 @@ router.get("/products", validateProductList, getAllProducts);
 
 // Users
 router.get("/users", validatePagination, getAllUsers);
-router.get("/users/:userId", validateObjectId("userId"), getUserById);
+router.get("/users/:userId", validateObjectId("userId"), validatePagination, getUserById);
 
 export default router;

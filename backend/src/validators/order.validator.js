@@ -1,15 +1,17 @@
 import { z } from "zod";
-import { ApiError } from "../utils/ApiError.js";
+import { validateBody, validateQuery } from "../utils/validate.js";
 import { ORDER_STATUS_TRANSITIONS } from "../constants/orderStatus.js";
 
+const required = (label, max = 120) => z.string().trim().min(1, `${label} is required`).max(max);
+
 const shippingAddressSchema = z.object({
-    fullName: z.string().trim().min(1, "Full name is required"),
-    phone: z.string().trim().min(10, "Valid phone number is required"),
-    addressLine1: z.string().trim().min(1, "Address line 1 is required"),
-    addressLine2: z.string().trim().optional(),
-    city: z.string().trim().min(1, "City is required"),
-    state: z.string().trim().min(1, "State is required"),
-    pincode: z.string().trim().min(4, "Valid pincode is required"),
+    fullName: required("Full name", 80),
+    phone: z.string().trim().regex(/^\d{10}$/, "Enter a valid 10-digit phone number"),
+    addressLine1: required("Address line 1", 200),
+    addressLine2: z.string().trim().max(200).optional(),
+    city: required("City", 80),
+    state: required("State", 80),
+    pincode: z.string().trim().regex(/^\d{6}$/, "Enter a valid 6-digit pincode"),
 });
 
 const createOrderSchema = z.object({
@@ -22,7 +24,7 @@ const createOrderSchema = z.object({
 
 const paginationSchema = z.object({
     page: z.coerce.number().int().min(1).default(1),
-    limit: z.coerce.number().int().min(1).max(50).default(10),
+    limit: z.coerce.number().int().min(1).max(50).default(50),
 });
 
 const adminListSchema = paginationSchema.extend({
@@ -33,27 +35,6 @@ const adminListSchema = paginationSchema.extend({
 const updateStatusSchema = z.object({
     orderStatus: z.enum(Object.keys(ORDER_STATUS_TRANSITIONS)),
 });
-
-const validateBody = (schema) => (req, res, next) => {
-    const result = schema.safeParse(req.body);
-    if (!result.success) {
-        const fieldErrors = result.error.issues.map((e) => ({ field: e.path.join("."), message: e.message }));
-        return next(new ApiError(400, "Validation failed", fieldErrors));
-    }
-    req.body = result.data;
-    next();
-};
-
-const validateQuery = (schema) => (req, res, next) => {
-    const result = schema.safeParse(req.query);
-    if (!result.success) {
-        return next(new ApiError(400, result.error.issues.map((e) => e.message).join(", ")));
-    }
-    // req.query is getter-only in modern Express — mutate keys in place instead of reassigning
-    for (const key of Object.keys(req.query)) delete req.query[key];
-    Object.assign(req.query, result.data);
-    next();
-};
 
 export const validateCreateOrder    = validateBody(createOrderSchema);
 export const validatePagination     = validateQuery(paginationSchema);

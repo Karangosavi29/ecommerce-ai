@@ -27,7 +27,7 @@ const loginUser = asyncHandler(async (req, res) => {
 });
 
 const logoutUser = asyncHandler(async (req, res) => {
-    await authService.logout(req.user._id);
+    await authService.logout(req.user._id, req.cookies?.refreshToken);
     const options = getCookieOptions();
 
     return res

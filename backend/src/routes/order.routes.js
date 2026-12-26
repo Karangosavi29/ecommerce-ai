@@ -7,6 +7,7 @@ import {
   getAllOrders,
   updateOrderStatus,
   getOrderByIdAdmin,
+  retryRefund,
 } from "../controllers/order.controller.js";
 import { verifyJWT, adminOnly } from "../middleware/auth.middleware.js";
 import { validateObjectId } from "../middleware/validateObjectId.js";
@@ -35,5 +36,7 @@ router.patch(
   validateUpdateStatus,
   updateOrderStatus,
 );
+
+router.post("/admin/:orderId/refund", adminOnly, validateObjectId("orderId"), retryRefund);
 
 export default router;

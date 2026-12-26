@@ -1,5 +1,5 @@
 import { Worker } from "bullmq";
-import redis from "../config/redis.js";
+import { queueConnection } from "../config/redis.js";
 import {
     sendOrderConfirmationEmail,
     sendPaymentSuccessEmail,
@@ -27,7 +27,7 @@ const emailWorker = new Worker(
         }
     },
     {
-        connection: redis,
+        connection: queueConnection,
         concurrency: 5, // process 5 jobs at a time
     }
 );

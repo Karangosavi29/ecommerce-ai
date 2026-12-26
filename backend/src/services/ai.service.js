@@ -27,7 +27,9 @@ const extractFiltersAndFetchProducts = async (text, { page = DEFAULT_PAGE, limit
       extracted = await createChatCompletion({ systemPrompt, userPrompt: text, json: true });
     }
   } catch (err) {
-    extracted = {};
+    // AI is down: fall back to a keyword search instead of showing the whole catalogue.
+    console.error("AI filter extraction failed:", err.message);
+    extracted = { keyword: text };
   }
 
   const filters = stripEmptyValues(extracted);

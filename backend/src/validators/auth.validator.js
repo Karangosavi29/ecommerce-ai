@@ -1,20 +1,24 @@
 import { z } from "zod";
-import { ApiError } from "../utils/ApiError.js";
+import { validateBody } from "../utils/validate.js";
 
 const registerSchema = z.object({
-    name: z.string().trim().min(1, "Name is required"),
-    email: z.string().trim().email("Invalid email address"),
-    password: z.string().min(6, "Password must be at least 6 characters"),
+    name: z.string().trim().min(1, "Name is required").max(80),
+    email: z.string().trim().toLowerCase().email("Invalid email address"),
+    password: z.string()
+        .min(8, "Password must be at least 8 characters")
+        .max(72, "Password must be at most 72 characters"),
     phone: z.string().trim().optional(),
 });
 
 const loginSchema = z.object({
-    email: z.string().trim().email("Invalid email address"),
-    password: z.string().min(1, "Password is required"),
+    email: z.string().trim().toLowerCase().email("Invalid email address"),
+    password: z.string().min(1, "Password is required").max(200),
 });
 
 const updateProfileSchema = z.object({
-    name: z.string().trim().min(1).optional(),
+    name: z.string().trim().min(1).max(80).optional(),
+    email: z.string().trim().toLowerCase().email("Invalid email address").optional(),
+    currentPassword: z.string().max(200).optional(),
     phone: z.string().trim().optional(),
     address: z.object({
         street: z.string().optional(),
@@ -23,16 +27,6 @@ const updateProfileSchema = z.object({
         pincode: z.string().optional(),
     }).optional(),
 });
-
-const validateBody = (schema) => (req, res, next) => {
-    const result = schema.safeParse(req.body);
-    if (!result.success) {
-        const fieldErrors = result.error.issues.map((e) => ({ field: e.path.join("."), message: e.message }));
-        return next(new ApiError(400, "Validation failed", fieldErrors));
-    }
-    req.body = result.data;
-    next();
-};
 
 export const validateRegister = validateBody(registerSchema);
 export const validateLogin = validateBody(loginSchema);

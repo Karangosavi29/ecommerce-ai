@@ -7,15 +7,16 @@
   "type": "module",
   "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test test/backend.test.js",
     "start": "node server.js",
     "dev": "nodemon server.js",
-    "seed": "node src/seed/seed.js"
+    "make-admin": "node scripts/make-admin.js",
+    "backfill-ratings": "node scripts/backfill-ratings.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "bullmq": "^5.79.2",
-    "cloudinary": "^1.41.3",
+    "cloudinary": "^2.12.1",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
@@ -26,7 +27,7 @@
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.6.2",
     "multer": "^2.1.1",
-    "nodemailer": "^9.0.3",
+    "nodemailer": "^11.1.0",
     "openai": "^7.2.0",
     "rate-limit-redis": "^5.0.0",
     "razorpay": "^2.9.6",

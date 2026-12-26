@@ -4,10 +4,16 @@ import { ApiError } from "../utils/ApiError.js";
 
 const VALID_KEYS = Object.keys(homeSectionRepository.SECTION_DEFAULTS);
 
+// Removed (inactive) products must not keep showing on the home page.
+const activeOnly = (section) => {
+  const plain = section.toObject ? section.toObject() : section;
+  return { ...plain, productIds: plain.productIds.filter((p) => p && p.isActive !== false) };
+};
+
 const getSection = async (key) => {
   if (!VALID_KEYS.includes(key)) throw new ApiError(400, "Invalid section key");
   const section = await homeSectionRepository.findByKey(key);
-  return section ?? { key, title: homeSectionRepository.SECTION_DEFAULTS[key], productIds: [] };
+  return section ? activeOnly(section) : { key, title: homeSectionRepository.SECTION_DEFAULTS[key], productIds: [] };
 };
 
 const getAllSections = async () => {
@@ -16,7 +22,7 @@ const getAllSections = async () => {
 
   
   return VALID_KEYS.map(
-    (key) => byKey[key] ?? { key, title: homeSectionRepository.SECTION_DEFAULTS[key], productIds: [] }
+    (key) => byKey[key] ? activeOnly(byKey[key]) : { key, title: homeSectionRepository.SECTION_DEFAULTS[key], productIds: [] }
   );
 };
 

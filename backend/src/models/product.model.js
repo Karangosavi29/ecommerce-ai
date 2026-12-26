@@ -69,6 +69,8 @@ const productSchema = new mongoose.Schema(
                 _id: false,
             },
         ],
+        averageRating: { type: Number, default: 0 },
+        numReviews: { type: Number, default: 0 },
         isActive: {
             type:    Boolean,
             default: true,
@@ -78,5 +80,8 @@ const productSchema = new mongoose.Schema(
 );
 
 productSchema.index({ name: "text", description: "text", category: "text" });
+
+productSchema.index({ isActive: 1, createdAt: -1 });
+productSchema.index({ isActive: 1, category: 1, price: 1 });
 
 export default mongoose.model("Product", productSchema);
