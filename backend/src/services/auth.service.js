@@ -69,7 +69,22 @@ const refreshAccessToken = async (incomingRefreshToken) => {
 
 const getMe = async (userId) => userRepository.findByIdSafe(userId);
 
-const updateProfile = async (userId, { name, phone, address }) =>
-    userRepository.updateProfile(userId, { name, phone, address });
+const updateProfile = async (userId, { name, phone, address, email, currentPassword }) => {
+    const changes = Object.fromEntries(Object.entries({ name, phone, address }).filter(([, v]) => v !== undefined));
+
+    const user = await userRepository.findById(userId);
+    if (email && email !== user.email) {
+        // Changing the sign-in email needs the password, so an open session alone cannot take the account.
+        const withPassword = await userRepository.findByEmailWithPassword(user.email);
+        if (!currentPassword || !(await withPassword.comparePassword(currentPassword))) {
+            // 400, not 401: a 401 would send the frontend into a token refresh
+            throw new ApiError(400, "Enter your current password to change your email");
+        }
+        if (await userRepository.findByEmail(email)) throw new ApiError(409, "That email is already in use");
+        changes.email = email;
+    }
+
+    return userRepository.updateProfile(userId, changes);
+};
 
 export default { register, login, logout, refreshAccessToken, getMe, updateProfile };
