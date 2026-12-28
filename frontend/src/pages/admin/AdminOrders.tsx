@@ -1,8 +1,9 @@
+import { LoadError } from "@/components/shared/LoadError";
 import { useEffect, useMemo, useState, Fragment } from "react";
 import toast from "react-hot-toast";
 import type { AxiosError } from "axios";
 import { ChevronDown, ChevronUp, Search } from "lucide-react";
-import { getAdminOrders, updateOrderStatus } from "@/api/admin.api";
+import { getAdminOrders, updateOrderStatus, retryRefund } from "@/api/admin.api";
 import Spinner from "@/components/shared/Spinner";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -45,6 +46,7 @@ function PaymentBadge({ order }: { order: Order }) {
 export default function AdminOrders() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
@@ -52,7 +54,7 @@ export default function AdminOrders() {
   useEffect(() => {
     getAdminOrders()
       .then((res) => setOrders(res.data.orders ?? res.data))
-      .catch(() => toast.error("Failed to load orders"))
+      .catch(() => setLoadFailed(true))
       .finally(() => setIsLoading(false));
   }, []);
 
@@ -72,6 +74,19 @@ export default function AdminOrders() {
       toast.success("Order status updated");
     } catch (err) {
       toast.error((err as AxiosError<ApiErrorResponse>).response?.data?.message || "Failed to update status");
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const handleRefund = async (orderId: string) => {
+    setUpdatingId(orderId);
+    try {
+      const res = await retryRefund(orderId);
+      setOrders((prev) => prev.map((o) => (String(o._id ?? o.orderId) === orderId ? { ...o, ...res.data } : o)));
+      toast.success("Refund started");
+    } catch (err) {
+      toast.error((err as AxiosError<ApiErrorResponse>).response?.data?.message || "Refund failed");
     } finally {
       setUpdatingId(null);
     }
@@ -99,6 +114,7 @@ export default function AdminOrders() {
   }, [orders, search]);
 
   if (isLoading) return <Spinner fullScreen />;
+  if (loadFailed) return <LoadError what="the orders" />;
 
   return (
     <div className="container py-8">
@@ -152,6 +168,17 @@ export default function AdminOrders() {
                     </td>
                     <td className="p-3">
                       <PaymentBadge order={order} />
+                      {order.orderStatus === "cancelled" && order.paymentStatus === "paid" && (
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          className="mt-2"
+                          disabled={updatingId === orderId}
+                          onClick={() => handleRefund(orderId)}
+                        >
+                          Retry refund
+                        </Button>
+                      )}
                     </td>
                     <td className="p-3">
                       <OrderStatusSelect

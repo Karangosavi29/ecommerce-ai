@@ -1,5 +1,6 @@
 import { useState, useEffect, type FormEvent } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import useAuthStore from "@/store/authStore";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -20,8 +21,10 @@ const formatCountdown = (totalSeconds: number) => {
 };
 
 export default function Login() {
-  const { login, isSubmitting, rateLimitedUntil } = useAuth();
+  const { login, isSubmitting, error, isAuthenticated, rateLimitedUntil } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => useAuthStore.setState({ error: null }), []);
   const location = useLocation();
 
   const [email, setEmail] = useState("");
@@ -75,6 +78,8 @@ export default function Login() {
     }
   };
 
+  if (isAuthenticated) return <Navigate to={from} replace />;
+
   return (
     <div className="grid min-h-[calc(100vh-4rem)] lg:grid-cols-2">
       <AuthShowcasePanel />
@@ -102,11 +107,18 @@ export default function Login() {
             </div>
           )}
 
+          {error && (
+            <p role="alert" className="mb-4 rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+              {error}
+            </p>
+          )}
+
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <Input
                 id="email"
+                autoComplete="email"
                 type="email"
                 placeholder="you@example.com"
                 value={email}
@@ -121,6 +133,7 @@ export default function Login() {
               <Label htmlFor="password">Password</Label>
               <PasswordInput
                 id="password"
+                autoComplete="current-password"
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

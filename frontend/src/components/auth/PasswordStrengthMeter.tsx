@@ -4,7 +4,7 @@ function getStrength(password: string): { score: number; label: string } {
   if (!password) return { score: 0, label: "" };
 
   let score = 0;
-  if (password.length >= 6) score++;
+  if (password.length >= 8) score++;
   if (password.length >= 10) score++;
   if (/[A-Z]/.test(password) && /[a-z]/.test(password)) score++;
   if (/\d/.test(password)) score++;

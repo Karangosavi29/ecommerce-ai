@@ -25,6 +25,8 @@ export const updateProduct = (id: string, data: FormData) =>
 export const deleteProduct = (id: string) => axiosClient.delete(`/products/${id}`);
 
 // Users
+export const retryRefund = (orderId: string) => axiosClient.post(`/orders/admin/${orderId}/refund`);
+
 export const getAdminUsers     = ()               => fetchAllPages("/admin/users", "users");
 export const getAdminUserById  = (userId: string) => axiosClient.get(`/admin/users/${userId}`);
 export const getAdminOrderById = (orderId: string) => axiosClient.get(`/orders/admin/${orderId}`);

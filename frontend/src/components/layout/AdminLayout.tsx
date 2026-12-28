@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
+import Spinner from "@/components/shared/Spinner";
 import { LayoutDashboard, Package, ShoppingBag, Users, ExternalLink, LayoutGrid, Tag } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -54,8 +56,10 @@ export default function AdminLayout() {
         </div>
       </aside>
 
-      <main className="flex-1 bg-background">
-        <Outlet />
+      <main className="min-w-0 flex-1 bg-background">
+        <Suspense fallback={<Spinner fullScreen />}>
+          <Outlet />
+        </Suspense>
       </main>
     </div>
   );

@@ -3,6 +3,8 @@ import { motion } from "framer-motion";
 import { Heart, Eye, Star, ShoppingCart, Loader2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import GlareHover from "@/components/reactbits/GlareHover";
+import { AddSpark } from "@/components/shared/AddSpark";
 import useWishlistStore from "@/store/wishlistStore";
 import useCartStore from "@/store/cartStore";
 import { cn } from "@/lib/utils";
@@ -64,6 +66,7 @@ export default function ProductCard({ product, onQuickView }: ProductCardProps) 
           aria-label={`View details for ${name}`}
         >
           {/* Image zone */}
+          <GlareHover className="!block w-full !border-0" borderRadius="0" glareColor="#1E4FD8" glareOpacity={0.16} blendMode="normal">
           <div className="relative aspect-square w-full overflow-hidden bg-muted">
             {hasDiscount && (
               <span className="absolute left-3 top-3 z-10 rounded-full bg-destructive px-2.5 py-1 text-xs font-bold text-destructive-foreground shadow-sm">
@@ -104,6 +107,7 @@ export default function ProductCard({ product, onQuickView }: ProductCardProps) 
             )}
 
             {/* Quick View: slides up on hover (desktop); pinned visible on touch */}
+            {onQuickView && (
             <div
               className={cn(
                 "absolute inset-x-3 bottom-3 z-10 translate-y-2 opacity-0 transition-all duration-300",
@@ -122,6 +126,7 @@ export default function ProductCard({ product, onQuickView }: ProductCardProps) 
                 Quick View
               </Button>
             </div>
+            )}
 
             {outOfStock && (
               <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/70 backdrop-blur-sm">
@@ -131,6 +136,8 @@ export default function ProductCard({ product, onQuickView }: ProductCardProps) 
               </div>
             )}
           </div>
+
+          </GlareHover>
 
           {/* Content zone */}
           <CardContent className="flex flex-1 flex-col gap-1.5 p-4">
@@ -173,12 +180,13 @@ export default function ProductCard({ product, onQuickView }: ProductCardProps) 
             )}
 
             {/* Add to cart */}
+            <AddSpark className="mt-2">
             <Button
               type="button"
               size="sm"
               onClick={handleAddToCart}
               disabled={outOfStock || isMutating}
-              className="mt-2 w-full gap-1.5 rounded-lg"
+              className="w-full gap-1.5 rounded-lg"
             >
               {isMutating ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -187,6 +195,7 @@ export default function ProductCard({ product, onQuickView }: ProductCardProps) 
               )}
               {outOfStock ? "Out of Stock" : "Add to Cart"}
             </Button>
+            </AddSpark>
           </CardContent>
         </Link>
       </Card>

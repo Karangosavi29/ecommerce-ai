@@ -27,6 +27,7 @@ interface AuthState {
   isLoading: boolean;
   isSubmitting: boolean;
   rateLimitedUntil: number | null;
+  error: string | null;
   checkAuth: () => Promise<void>;
   login: (creds: AuthCredentials) => Promise<boolean>;
   register: (data: RegisterPayload) => Promise<boolean>;
@@ -45,6 +46,7 @@ const useAuthStore = create<AuthState>((set) => ({
   isLoading: true,
   isSubmitting: false,
   rateLimitedUntil: null,
+  error: null,
 
   checkAuth: async () => {
     try {
@@ -58,7 +60,7 @@ const useAuthStore = create<AuthState>((set) => ({
   },
 
   login: async ({ email, password }) => {
-    set({ isSubmitting: true, rateLimitedUntil: null });
+    set({ isSubmitting: true, rateLimitedUntil: null, error: null });
     try {
       const res = await loginUser({ email, password });
       set({ user: res.data.user ?? res.data, isAuthenticated: true });
@@ -72,7 +74,7 @@ const useAuthStore = create<AuthState>((set) => ({
         set({ rateLimitedUntil: Date.now() + retryAfter * 1000 });
       }
 
-      toast.error(getErrorMessage(err, "Login failed"));
+      set({ error: getErrorMessage(err, "We could not log you in. Check your connection and try again.") });
       return false;
     } finally {
       set({ isSubmitting: false });
@@ -80,14 +82,14 @@ const useAuthStore = create<AuthState>((set) => ({
   },
 
   register: async ({ name, email, password }) => {
-    set({ isSubmitting: true });
+    set({ isSubmitting: true, error: null });
     try {
       const res = await registerUser({ name, email, password });
       set({ user: res.data.user ?? res.data, isAuthenticated: true });
       toast.success("Account created successfully");
       return true;
     } catch (err) {
-      toast.error(getErrorMessage(err, "Registration failed"));
+      set({ error: getErrorMessage(err, "We could not create your account. Check your connection and try again.") });
       return false;
     } finally {
       set({ isSubmitting: false });

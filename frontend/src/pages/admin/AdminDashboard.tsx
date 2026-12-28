@@ -1,5 +1,5 @@
+import { LoadError } from "@/components/shared/LoadError";
 import { useEffect, useState } from "react";
-import toast from "react-hot-toast";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { IndianRupee, ShoppingBag, Package, Users } from "lucide-react";
 import { getAnalytics, getRevenueAnalytics } from "@/api/admin.api";
@@ -13,6 +13,7 @@ export default function AdminDashboard() {
   const [analytics, setAnalytics] = useState<AdminAnalytics | null>(null);
   const [revenue, setRevenue] = useState<RevenuePoint[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     Promise.all([getAnalytics(), getRevenueAnalytics()])
@@ -22,11 +23,12 @@ export default function AdminDashboard() {
         const daily: { _id: string; revenue: number }[] = revenueRes.data.dailyRevenue ?? [];
         setRevenue(daily.map((day) => ({ date: day._id, revenue: day.revenue })));
       })
-      .catch(() => toast.error("Failed to load analytics"))
+      .catch(() => setLoadFailed(true))
       .finally(() => setIsLoading(false));
   }, []);
 
   if (isLoading) return <Spinner fullScreen />;
+  if (loadFailed) return <LoadError what="the dashboard" />;
 
   const cards = [
     {

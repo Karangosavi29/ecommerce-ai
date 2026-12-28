@@ -9,7 +9,7 @@ const POINTS = [
   {
     icon: PackageCheck,
     title: "Track every order",
-    desc: "Real-time status from placed to delivered.",
+    desc: "See your order status from placed to delivered.",
   },
   {
     icon: Sparkles,

@@ -1,3 +1,4 @@
+import { InquiryButton } from "@/components/cart/InquiryButton";
 import { CouponInput } from "@/components/cart/CouponInput";
 import type { CartItem } from "@/types";
 
@@ -78,6 +79,7 @@ export function CheckoutOrderSummary({
       <p className="mt-1 text-xs text-muted-foreground">
         Final total is confirmed by the server when your order is created.
       </p>
+      <InquiryButton />
     </div>
   );
 }

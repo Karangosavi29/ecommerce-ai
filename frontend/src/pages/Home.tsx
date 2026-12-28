@@ -24,17 +24,17 @@ import { Button } from "@/components/ui/button";
 import { HeroBanner } from "@/components/home/HeroBanner";
 import { CategoryGrid } from "@/components/home/CategoryGrid";
 import { ProductRail } from "@/components/home/ProductRail";
-import { FlashSaleCountdown } from "@/components/home/FlashSaleCountdown";
 import { TopBrands } from "@/components/home/TopBrands";
-import { CustomerReviews } from "@/components/home/CustomerReviews";
-import { Newsletter } from "@/components/home/Newsletter";
 import { AIFinderBanner } from "@/components/home/AIFinderBanner";
 
 import { WhyBuyFromUs } from "@/components/product/WhyBuyFromUs";
 
+import { scrollToElement } from "@/utils/scroll";
 import { useRecentlyViewedIds } from "@/hooks/useRecentlyViewed";
 
 import type { Product } from "@/types";
+
+const PAGE_SIZE = 12;
 
 export default function Home() {
   const [curatedSections, setCuratedSections] = useState<
@@ -57,6 +57,8 @@ export default function Home() {
   const [search, setSearch] = useState("");
 
   const [isLoading, setIsLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const shopGridRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -125,16 +127,15 @@ export default function Home() {
 
     if (urlSearch || urlCategory !== "all") {
       window.setTimeout(() => {
-        shopGridRef.current?.scrollIntoView({
-          behavior: "smooth",
-          block: "start",
-        });
+        scrollToElement(shopGridRef.current);
       }, 100);
     }
   }, [searchParams]);
 
   const fetchProducts = useCallback(async () => {
     setIsLoading(true);
+    setLoadFailed(false);
+    setVisibleCount(PAGE_SIZE);
     try {
       const res = await getProducts({
         search: search || undefined,
@@ -145,6 +146,7 @@ export default function Home() {
       setProducts(res.data.products ?? res.data ?? []);
     } catch {
       toast.error("Failed to load products");
+      setLoadFailed(true);
       setProducts([]);
     } finally {
       setIsLoading(false);
@@ -161,10 +163,7 @@ export default function Home() {
     setSearch(searchInput.trim());
 
     window.setTimeout(() => {
-      shopGridRef.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
+      scrollToElement(shopGridRef.current);
     }, 50);
   };
 
@@ -180,14 +179,11 @@ export default function Home() {
     setActiveCategory(category);
 
     window.setTimeout(() => {
-      shopGridRef.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
+      scrollToElement(shopGridRef.current);
     }, 50);
   };
   const scrollToShop = useCallback(() => {
-    shopGridRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    scrollToElement(shopGridRef.current);
   }, []);
 
   const newArrivals = useMemo(() => {
@@ -224,10 +220,7 @@ export default function Home() {
     setActiveCategory("all");
 
     window.setTimeout(() => {
-      shopGridRef.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
+      scrollToElement(shopGridRef.current);
     }, 50);
   };
 
@@ -236,7 +229,7 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-background">
-      <HeroBanner />
+      <HeroBanner products={curatedSections.featured.length ? curatedSections.featured : allProducts} />
       <CategoryGrid
         categories={categories}
         activeCategory={activeCategory}
@@ -244,78 +237,28 @@ export default function Home() {
         isLoading={categories.length === 0 && isLoading}
       />
 
-      <div className="border-t border-border" />
-
-      <ProductRail
-        eyebrow="Ends tonight"
-        title="Flash Sale"
-        subtitle="Today's picks — refreshed daily."
-        products={curatedSections.flashSale}
-        isLoading={isSectionsLoading}
-        headerAccessory={<FlashSaleCountdown />}
-        emptyMessage="No deals right now — check back soon."
-        onViewAll={scrollToShop}
-      />
+      {/* Curated rows only appear when they have products */}
+      {(isSectionsLoading || curatedSections.featured.length > 0) && (
+        <ProductRail
+          title="Featured products"
+          products={curatedSections.featured}
+          isLoading={isSectionsLoading}
+          onViewAll={scrollToShop}
+        />
+      )}
+      {curatedSections.flashSale.length > 0 && (
+        <ProductRail title="Flash sale" products={curatedSections.flashSale} onViewAll={scrollToShop} />
+      )}
 
       <AIFinderBanner />
 
-      <div className="border-t border-border bg-card/40">
-        <ProductRail
-          eyebrow="Handpicked"
-          title="Featured Products"
-          products={curatedSections.featured}
-          isLoading={isSectionsLoading}
-          emptyMessage="Nothing featured yet — check back soon."
-          onViewAll={scrollToShop}
-        />
-      </div>
-
-      <TopBrands />
-
-      <section className="border-t border-border py-10 sm:py-12">
-        <div className="container">
-          <div className="mb-6 text-center sm:mb-8">
-            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
-              Our Promise
-            </p>
-            <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Why Shop With GIRI Electronics?
-            </h2>
-            <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-              Buy from people you can come back to.
-            </p>
-          </div>
-          <WhyBuyFromUs size="lg" />
-        </div>
-      </section>
-
-      <ProductRail
-        eyebrow="Popular"
-        title="Best Sellers"
-        products={curatedSections.bestSellers}
-        isLoading={isSectionsLoading}
-        emptyMessage="No best sellers picked yet — check back soon."
-        onViewAll={scrollToShop}
-      />
-
-      <div className="border-t border-border bg-card/40">
-        <ProductRail
-          eyebrow="Just in"
-          title="New Arrivals"
-          products={newArrivals}
-          isLoading={isCatalogLoading}
-        />
-      </div>
-
-      {recentlyViewed.length > 0 && (
-        <ProductRail
-          eyebrow="Continue browsing"
-          title="Recently Viewed"
-          products={recentlyViewed}
-        />
+      {curatedSections.bestSellers.length > 0 && (
+        <ProductRail title="Best sellers" products={curatedSections.bestSellers} onViewAll={scrollToShop} />
       )}
-
-      <CustomerReviews />
+      {(isCatalogLoading || newArrivals.length > 0) && (
+        <ProductRail title="New arrivals" products={newArrivals} isLoading={isCatalogLoading} />
+      )}
+      {recentlyViewed.length > 0 && <ProductRail title="Recently viewed" products={recentlyViewed} />}
 
       <section
         id="shop"
@@ -326,16 +269,8 @@ export default function Home() {
           <div className="mb-8">
             <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
               <div>
-                <div className="mb-2 flex items-center gap-2">
-                  <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-
-                  <p className="font-mono text-xs font-semibold uppercase tracking-[0.2em] text-primary">
-                    Full catalog
-                  </p>
-                </div>
-
                 <h2 className="font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-                  Shop All Products
+                  All products
                 </h2>
 
                 <p className="mt-2 max-w-xl text-sm text-muted-foreground">
@@ -460,10 +395,7 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={() => {
-                    window.scrollTo({
-                      top: 0,
-                      behavior: "smooth",
-                    });
+                    scrollToElement(document.body);
                   }}
                   className="hidden items-center gap-1 text-xs font-medium text-muted-foreground transition hover:text-primary sm:flex"
                 >
@@ -478,6 +410,11 @@ export default function Home() {
           {isLoading ? (
             <div className="flex min-h-[360px] items-center justify-center">
               <Spinner />
+            </div>
+          ) : loadFailed ? (
+            <div className="flex min-h-[300px] flex-col items-center justify-center gap-4 text-center">
+              <p className="text-muted-foreground">We couldn't load the products. Check your connection.</p>
+              <Button onClick={fetchProducts}>Try again</Button>
             </div>
           ) : products.length === 0 ? (
             /* Empty state */
@@ -524,30 +461,33 @@ export default function Home() {
             </div>
           ) : (
             <>
-              {/* Product grid */}
-              <div className="h-[650px] overflow-y-auto overflow-x-hidden rounded-2xl pr-2 thin-scrollbar">
-                <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
-                  {products.map((product) => (
-                    <div key={product._id} className="group min-w-0">
-                      <ProductCard product={product} />
-                    </div>
-                  ))}
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+                {products.slice(0, visibleCount).map((product) => (
+                  <div key={product._id} className="min-w-0">
+                    <ProductCard product={product} />
+                  </div>
+                ))}
+              </div>
+              {visibleCount < products.length && (
+                <div className="mt-8 flex justify-center">
+                  <Button variant="outline" size="lg" onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}>
+                    Show more products
+                  </Button>
                 </div>
-              </div>
-
-
-              <div className="mt-8 flex items-center justify-center">
-                <p className="rounded-full border border-border bg-card px-4 py-2 font-mono text-[11px] text-muted-foreground">
-                  Showing {products.length}{" "}
-                  {products.length === 1 ? "product" : "products"}
-                </p>
-              </div>
+              )}
             </>
           )}
         </div>
       </section>
 
-      <Newsletter />
+      <section className="border-t border-border py-12 sm:py-16">
+        <div className="container">
+          <h2 className="mb-8 text-2xl font-bold tracking-tight sm:text-3xl">Why shop with GIRI Electronics</h2>
+          <WhyBuyFromUs size="lg" />
+        </div>
+      </section>
+
+      <TopBrands />
     </div>
   );
 }

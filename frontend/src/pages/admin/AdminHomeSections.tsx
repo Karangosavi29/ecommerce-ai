@@ -1,3 +1,4 @@
+import { LoadError } from "@/components/shared/LoadError";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { AxiosError } from "axios";
@@ -32,6 +33,7 @@ const getErrorMessage = (err: unknown, fallback: string) => {
 export default function AdminHomeSections() {
   const [sections, setSections] = useState<SectionState[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [activeKey, setActiveKey] = useState<HomeSectionKey>("flashSale");
 
   useEffect(() => {
@@ -50,7 +52,7 @@ export default function AdminHomeSections() {
         });
         setSections(mapped);
       })
-      .catch(() => toast.error("Failed to load home sections"))
+      .catch(() => setLoadFailed(true))
       .finally(() => setIsLoading(false));
   }, []);
 
@@ -77,6 +79,7 @@ export default function AdminHomeSections() {
   };
 
   if (isLoading) return <Spinner fullScreen />;
+  if (loadFailed) return <LoadError what="the home sections" />;
 
   return (
     <div className="container py-8">
@@ -86,13 +89,13 @@ export default function AdminHomeSections() {
       />
 
       {/* Section tabs */}
-      <div className="mb-6 flex gap-2 border-b border-border">
+      <div className="mb-6 flex gap-2 overflow-x-auto border-b border-border">
         {sections.map((section) => (
           <button
             key={section.key}
             type="button"
             onClick={() => setActiveKey(section.key)}
-            className={`flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
+            className={`flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
               activeKey === section.key
                 ? "border-primary text-primary"
                 : "border-transparent text-muted-foreground hover:text-foreground"

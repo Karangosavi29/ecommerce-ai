@@ -1,3 +1,4 @@
+import { LoadError } from "@/components/shared/LoadError";
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Heart, ShoppingCart } from "lucide-react";
@@ -9,6 +10,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 export default function Wishlist() {
   const products = useWishlistStore((s) => s.products);
   const isLoading = useWishlistStore((s) => s.isLoading);
+  const loadFailed = useWishlistStore((s) => s.loadFailed);
   const hasFetched = useWishlistStore((s) => s.hasFetched);
   const fetchWishlist = useWishlistStore((s) => s.fetchWishlist);
   const toggle = useWishlistStore((s) => s.toggle);
@@ -29,6 +31,7 @@ export default function Wishlist() {
   };
 
   if (isLoading && !hasFetched) return <Spinner fullScreen />;
+  if (loadFailed && !hasFetched) return <LoadError what="your wishlist" />;
 
   return (
     <div className="container py-8">

@@ -1,23 +1,17 @@
+import { OrderStatusBadge } from "@/components/orders/OrderStatusBadge";
+import { LoadError } from "@/components/shared/LoadError";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import toast from "react-hot-toast";
 import { getMyOrders } from "@/api/orders.api";
 import Spinner from "@/components/shared/Spinner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { Order } from "@/types";
 
-const statusColors: Record<string, string> = {
-  pending: "bg-yellow-100 text-yellow-800",
-  processing: "bg-blue-100 text-blue-800",
-  shipped: "bg-purple-100 text-purple-800",
-  delivered: "bg-green-100 text-green-800",
-  cancelled: "bg-red-100 text-red-800",
-};
-
 export default function Orders() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     getMyOrders()
@@ -25,11 +19,12 @@ export default function Orders() {
         const payload = res.data.orders ?? res.data.data?.orders ?? res.data.data ?? res.data;
         setOrders(Array.isArray(payload) ? payload : []);
       })
-      .catch(() => toast.error("Failed to load orders"))
+      .catch(() => setLoadFailed(true))
       .finally(() => setIsLoading(false));
   }, []);
 
   if (isLoading) return <Spinner fullScreen />;
+  if (loadFailed) return <LoadError what="your orders" />;
 
   if (orders.length === 0) {
     return (
@@ -52,9 +47,6 @@ export default function Orders() {
       <div className="flex flex-col gap-4">
         {orders.map((order) => {
           const orderId = order._id ?? order.orderId;
-          const statusKey = order.orderStatus?.toLowerCase();
-          const statusClass =
-            statusColors[statusKey] ?? "bg-muted text-muted-foreground";
 
           // Thumbnail: show the first item's image, with a fallback for
           // orders that somehow have no image (older test data, etc.)
@@ -99,11 +91,7 @@ export default function Orders() {
                   </div>
 
                   <div className="flex items-center gap-3">
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${statusClass}`}
-                    >
-                      {order.orderStatus}
-                    </span>
+                    <OrderStatusBadge status={order.orderStatus} />
                     <p className="text-sm font-semibold">
                       ₹{order.totalAmount?.toLocaleString("en-IN")}
                     </p>

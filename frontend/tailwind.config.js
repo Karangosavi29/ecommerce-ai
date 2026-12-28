@@ -13,7 +13,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+        sans: ["Instrument Sans Variable", "ui-sans-serif", "system-ui", "sans-serif"],
+        display: ["Bricolage Grotesque Variable", "ui-sans-serif", "system-ui", "sans-serif"],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -49,6 +50,8 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        ink: "hsl(var(--ink))",
+        marigold: "hsl(var(--marigold))",
         success: "hsl(var(--success))",
         warning: "hsl(var(--warning))",
       },

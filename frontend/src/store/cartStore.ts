@@ -14,6 +14,7 @@ interface CartState {
   items: CartItem[];
   isLoading: boolean;
   hasFetched: boolean;
+  loadFailed: boolean;
   isMutating: boolean;
   itemCount: number;
   fetchCart: () => Promise<void>;
@@ -33,11 +34,12 @@ const useCartStore = create<CartState>((set, get) => ({
   items: [],
   isLoading: false,
   hasFetched: false,
+  loadFailed: false,
   isMutating: false,
   itemCount: 0,
 
   fetchCart: async () => {
-    set({ isLoading: true });
+    set({ isLoading: true, loadFailed: false });
     try {
       const res = await getCart();
       const items: CartItem[] = res.data.items ?? [];
@@ -46,7 +48,8 @@ const useCartStore = create<CartState>((set, get) => ({
         itemCount: items.reduce((sum, i) => sum + i.qty, 0),
       });
     } catch (err) {
-      // Not logged in or empty cart — fail quietly, don't toast on background fetch
+      // no toast for a background fetch; the cart page shows a retry
+      set({ loadFailed: true });
     } finally {
       set({ isLoading: false, hasFetched: true });
     }

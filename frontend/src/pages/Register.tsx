@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState, type FormEvent } from "react";
+import useAuthStore from "@/store/authStore";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -17,8 +18,10 @@ interface FormErrors {
 }
 
 export default function Register() {
-  const { register, isSubmitting } = useAuth();
+  const { register, isSubmitting, error, isAuthenticated } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => useAuthStore.setState({ error: null }), []);
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -55,6 +58,8 @@ export default function Register() {
     }
   };
 
+  if (isAuthenticated) return <Navigate to={"/"} replace />;
+
   return (
     <div className="grid min-h-[calc(100vh-4rem)] lg:grid-cols-2">
       <AuthShowcasePanel />
@@ -75,11 +80,18 @@ export default function Register() {
             </p>
           </div>
 
+          {error && (
+            <p role="alert" className="mb-4 rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+              {error}
+            </p>
+          )}
+
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="name">Full name</Label>
               <Input
                 id="name"
+                autoComplete="name"
                 type="text"
                 placeholder="John Doe"
                 value={name}
@@ -94,6 +106,7 @@ export default function Register() {
               <Label htmlFor="email">Email</Label>
               <Input
                 id="email"
+                autoComplete="email"
                 type="email"
                 placeholder="you@example.com"
                 value={email}
@@ -108,12 +121,14 @@ export default function Register() {
               <Label htmlFor="password">Password</Label>
               <PasswordInput
                 id="password"
+                autoComplete="new-password"
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={isSubmitting}
                 aria-invalid={!!errors.password}
               />
+              <p className="text-xs text-muted-foreground">At least 8 characters.</p>
               <PasswordStrengthMeter password={password} />
               {errors.password && <p className="text-sm text-destructive">{errors.password}</p>}
             </div>
@@ -122,6 +137,7 @@ export default function Register() {
               <Label htmlFor="confirmPassword">Confirm password</Label>
               <PasswordInput
                 id="confirmPassword"
+                autoComplete="new-password"
                 placeholder="••••••••"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}

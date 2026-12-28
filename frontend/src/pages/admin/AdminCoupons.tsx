@@ -1,3 +1,4 @@
+import { LoadError } from "@/components/shared/LoadError";
 import { useEffect, useState, useCallback } from "react";
 import toast from "react-hot-toast";
 import { AxiosError } from "axios";
@@ -32,6 +33,7 @@ function isExpired(coupon: Coupon) {
 export default function AdminCoupons() {
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingCoupon, setEditingCoupon] = useState<Coupon | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
@@ -44,7 +46,7 @@ export default function AdminCoupons() {
         const list: Coupon[] = data?.coupons ?? (Array.isArray(data) ? data : []);
         setCoupons(list);
       })
-      .catch(() => toast.error("Failed to load coupons"))
+      .catch(() => setLoadFailed(true))
       .finally(() => setIsLoading(false));
   }, []);
 
@@ -78,6 +80,7 @@ export default function AdminCoupons() {
   };
 
   if (isLoading) return <Spinner fullScreen />;
+  if (loadFailed) return <LoadError what="the coupons" />;
 
   return (
     <div className="container py-8">

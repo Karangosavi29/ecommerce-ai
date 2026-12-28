@@ -13,6 +13,7 @@ export default function Cart() {
   const items = useCartStore((state) => state.items);
   const isLoading = useCartStore((state) => state.isLoading);
   const isMutating = useCartStore((state) => state.isMutating);
+  const loadFailed = useCartStore((state) => state.loadFailed);
   const fetchCart = useCartStore((state) => state.fetchCart);
   const updateItem = useCartStore((state) => state.updateItem);
   const removeItem = useCartStore((state) => state.removeItem);
@@ -24,7 +25,17 @@ export default function Cart() {
 
   const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
 
-  if (isLoading) return <Spinner fullScreen />;
+  if (isLoading && items.length === 0) return <Spinner fullScreen />;
+
+  if (loadFailed && items.length === 0) {
+    return (
+      <div className="container flex min-h-[60vh] flex-col items-center justify-center gap-4 text-center">
+        <h1 className="text-xl font-bold">We couldn't load your cart</h1>
+        <p className="text-muted-foreground">Your items are safe. Check your connection and try again.</p>
+        <Button onClick={() => fetchCart()}>Try again</Button>
+      </div>
+    );
+  }
 
   if (items.length === 0) {
     return (

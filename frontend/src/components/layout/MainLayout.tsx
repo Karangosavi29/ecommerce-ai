@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { Outlet } from "react-router-dom";
+import Spinner from "@/components/shared/Spinner";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import AIChatButton from "@/components/ai/AIChatButton";
@@ -10,7 +12,9 @@ export default function MainLayout() {
       <Navbar />
 
       <main className="flex-1">
-        <Outlet />
+        <Suspense fallback={<Spinner fullScreen />}>
+          <Outlet />
+        </Suspense>
       </main>
 
       <Footer />

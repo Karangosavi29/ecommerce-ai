@@ -1,17 +1,27 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { Bot, X, Sparkles } from "lucide-react";
 import AIProductAssistant from "./AIProductAssistant";
 
 const AIChatButton = () => {
   const [open, setOpen] = useState(false);
+  const onProductPage = useLocation().pathname.startsWith("/products/");
   const [showGreeting, setShowGreeting] = useState(false);
 
+  // Once per visit and only on wider screens, so it never keeps covering the page.
   useEffect(() => {
-    const timer = setTimeout(() => {
+    if (window.innerWidth < 768 || sessionStorage.getItem("assistant-greeted")) return;
+    let hide = 0;
+    const show = window.setTimeout(() => {
+      sessionStorage.setItem("assistant-greeted", "1");
       setShowGreeting(true);
+      hide = window.setTimeout(() => setShowGreeting(false), 8000);
     }, 3500);
 
-    return () => clearTimeout(timer);
+    return () => {
+      window.clearTimeout(show);
+      window.clearTimeout(hide);
+    };
   }, []);
 
   useEffect(() => {
@@ -81,7 +91,7 @@ const AIChatButton = () => {
             setShowGreeting(false);
           }}
           aria-label="Open shopping assistant"
-          className="group fixed bottom-5 right-5 z-50 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-xl transition-all duration-200 hover:scale-105 hover:shadow-2xl active:scale-95"
+          className={`group fixed right-5 z-30 flex ${onProductPage ? "bottom-24 md:bottom-5" : "bottom-5"} h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-xl transition-all duration-200 hover:scale-105 hover:shadow-2xl active:scale-95`}
         >
           <span className="absolute inset-0 animate-ping rounded-2xl bg-primary opacity-20" />
 

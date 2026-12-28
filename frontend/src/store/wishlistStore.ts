@@ -23,6 +23,7 @@ interface WishlistState {
   fetchWishlist: () => Promise<void>;
   has: (productId: string) => boolean;
   toggle: (productId: string) => Promise<void>;
+  loadFailed: boolean;
   clear: () => Promise<void>;
   reset: () => void;
 }
@@ -41,9 +42,10 @@ const useWishlistStore = create<WishlistState>((set, get) => ({
   isLoading: false,
   isMutating: false,
   hasFetched: false,
+  loadFailed: false,
 
   fetchWishlist: async () => {
-    set({ isLoading: true });
+    set({ isLoading: true, loadFailed: false });
     try {
       const res = await getWishlist();
       const data = unwrap(res);
@@ -54,7 +56,8 @@ const useWishlistStore = create<WishlistState>((set, get) => ({
         hasFetched: true,
       });
     } catch (err) {
-      // Not logged in, or empty wishlist — fail quietly on background fetch.
+      // no toast for a background fetch; the wishlist page shows a retry
+      set({ loadFailed: true });
     } finally {
       set({ isLoading: false });
     }

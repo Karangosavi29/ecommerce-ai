@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { Button, buttonVariants } from "@/components/ui/button";
 import toast from "react-hot-toast";
 import { AxiosError } from "axios";
 import Spinner from "@/components/shared/Spinner";
@@ -9,6 +10,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { createOrder } from "@/api/orders.api";
 import { createPaymentOrder, verifyPayment } from "@/api/payments.api";
 import { loadRazorpayScript } from "@/utils/helpers";
+import { scrollToElement } from "@/utils/scroll";
 import { AddressForm } from "@/components/checkout/AddressForm";
 import { OrderMethod } from "@/components/checkout/OrderMethod";
 import { CheckoutOrderSummary } from "@/components/checkout/CheckoutOrderSummary";
@@ -27,6 +29,7 @@ export default function Checkout() {
   const clear = useCartStore((state) => state.clear);
   const hasFetched = useCartStore((state) => state.hasFetched);
   const fetchCart = useCartStore((state) => state.fetchCart);
+  const loadFailed = useCartStore((state) => state.loadFailed);
 
   // Reload so a refresh or a direct visit shows the cart at current prices.
   useEffect(() => {
@@ -47,6 +50,9 @@ export default function Checkout() {
   });
   const [errors, setErrors] = useState<FormErrors>({});
   const [isPaying, setIsPaying] = useState(false);
+  // Stays on screen (a toast would vanish) until the next attempt.
+  const [paymentError, setPaymentError] = useState<{ text: string; checkOrders: boolean } | null>(null);
+  const soldOut = items.filter((item) => item.available === false);
 
   // Purely presentational — does not change when navigate() fires below.
   const [successOrderId, setSuccessOrderId] = useState<string | null>(null);
@@ -85,10 +91,7 @@ export default function Checkout() {
       toast.error(`Please check: ${names}`);
 
       // Scroll to the address form so the person can see the highlighted fields
-      document.getElementById("checkout-address-form")?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
+      scrollToElement(document.getElementById("checkout-address-form"));
     }
 
     return missingFields.length === 0;
@@ -103,6 +106,7 @@ export default function Checkout() {
     }
 
     setIsPaying(true);
+    setPaymentError(null);
     try {
       // 1. Create the order — backend builds items from the server-side cart
       const orderRes = await createOrder({
@@ -151,18 +155,18 @@ export default function Checkout() {
               razorpaySignature: response.razorpay_signature,
               orderId: realOrderId,
             });
-            await clear();
-            clearCoupon();
-            toast.success("Payment successful! Order placed.");
             setSuccessOrderId(realOrderId);
             setShowSuccess(true);
+            clear();
+            clearCoupon();
             window.setTimeout(() => {
               navigate(`/orders/${realOrderId}`, { replace: true });
             }, 1400);
           } catch (err) {
             // e.g. sold out while paying: the server says whether a refund has started
-            toast.error(serverMessage(err, "We could not confirm your payment. Contact us if money was deducted."), {
-              duration: 10000,
+            setPaymentError({
+              text: serverMessage(err, "We could not confirm your payment. Check your orders before paying again."),
+              checkOrders: true,
             });
             fetchCart();
           } finally {
@@ -172,12 +176,12 @@ export default function Checkout() {
         modal: {
           ondismiss: () => setIsPaying(false),
         },
-        theme: { color: "#2563EB" },
+        theme: { color: "#1E4FD8" },
       });
 
       razorpay.open();
     } catch (err) {
-      toast.error(serverMessage(err, "Failed to start payment. Please try again."));
+      setPaymentError({ text: serverMessage(err, "We could not start the payment. Please try again."), checkOrders: false });
       fetchCart();
       setIsPaying(false);
     }
@@ -185,10 +189,18 @@ export default function Checkout() {
 
   if (!hasFetched && items.length === 0) return <Spinner fullScreen />;
 
-  if (items.length === 0) {
+  if (items.length === 0 && !showSuccess) {
     return (
-      <div className="container flex min-h-[60vh] items-center justify-center py-10">
-        <p className="text-muted-foreground">Your cart is empty.</p>
+      <div className="container flex min-h-[60vh] flex-col items-center justify-center gap-4 py-10 text-center">
+        <h1 className="text-xl font-bold">{loadFailed ? "We couldn't load your cart" : "Your cart is empty"}</h1>
+        {paymentError && <p className="max-w-md text-destructive">{paymentError.text}</p>}
+        {loadFailed ? (
+          <Button onClick={() => fetchCart()}>Try again</Button>
+        ) : (
+          <Link to={paymentError?.checkOrders ? "/orders" : "/"} className={buttonVariants()}>
+            {paymentError?.checkOrders ? "View my orders" : "Browse products"}
+          </Link>
+        )}
       </div>
     );
   }
@@ -202,7 +214,25 @@ export default function Checkout() {
           <div id="checkout-address-form">
             <AddressForm address={address} errors={errors} onChange={handleChange} />
           </div>
-          <OrderMethod isPaying={isPaying} onRazorpay={handleRazorpayCheckout} />
+          {paymentError && (
+            <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
+              {paymentError.text}
+              {paymentError.checkOrders && (
+                <Link to="/orders" className="ml-2 font-semibold underline">
+                  View my orders
+                </Link>
+              )}
+            </div>
+          )}
+          {soldOut.length > 0 && (
+            <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
+              Not enough stock for {soldOut.map((item) => item.name).join(", ")}.
+              <Link to="/cart" className="ml-2 font-semibold underline">
+                Update your cart
+              </Link>
+            </div>
+          )}
+          <OrderMethod isPaying={isPaying} disabled={soldOut.length > 0} onRazorpay={handleRazorpayCheckout} />
         </div>
 
         <CheckoutOrderSummary

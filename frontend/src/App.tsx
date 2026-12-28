@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
+import Spinner from "@/components/shared/Spinner";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import { Toaster } from "react-hot-toast";
@@ -8,30 +9,33 @@ import useWishlistStore from "@/store/wishlistStore";
 import useCartStore from "@/store/cartStore";
 import useCouponStore from "@/store/couponStore";
 import MainLayout from "@/components/layout/MainLayout";
-import AdminLayout from "@/components/layout/AdminLayout";
 import ProtectedRoute from "@/components/shared/ProtectedRoute";
 
 import Home from "@/pages/Home";
-import ProductDetail from "@/pages/ProductDetail";
-import EMIInfo from "@/pages/EMIInfo";
-import Cart from "@/pages/Cart";
-import Checkout from "@/pages/Checkout";
-import Orders from "@/pages/Orders";
-import OrderDetail from "@/pages/OrderDetail";
-import Login from "@/pages/Login";
-import Register from "@/pages/Register";
-import Profile from "@/pages/Profile";
 
-import AdminDashboard from "@/pages/admin/AdminDashboard";
-import AdminProducts from "@/pages/admin/AdminProducts";
-import AdminOrders from "@/pages/admin/AdminOrders";
-import AdminUsers from "@/pages/admin/AdminUsers";
-import AdminHomeSections from "@/pages/admin/AdminHomeSections";
-import AdminCoupons from "@/pages/admin/AdminCoupons";
 import ScrollToTop from "./components/shared/ScrollToTop";
 import TopLoadingBar from "@/components/shared/TopLoadingBar";
-import Wishlist from "@/pages/Wishlist";
 
+
+// Pages load on first visit, so shoppers do not download the admin panel.
+const ProductDetail = lazy(() => import("@/pages/ProductDetail"));
+const EMIInfo = lazy(() => import("@/pages/EMIInfo"));
+const Cart = lazy(() => import("@/pages/Cart"));
+const Checkout = lazy(() => import("@/pages/Checkout"));
+const Orders = lazy(() => import("@/pages/Orders"));
+const OrderDetail = lazy(() => import("@/pages/OrderDetail"));
+const Login = lazy(() => import("@/pages/Login"));
+const Register = lazy(() => import("@/pages/Register"));
+const Profile = lazy(() => import("@/pages/Profile"));
+const AdminDashboard = lazy(() => import("@/pages/admin/AdminDashboard"));
+const AdminProducts = lazy(() => import("@/pages/admin/AdminProducts"));
+const AdminOrders = lazy(() => import("@/pages/admin/AdminOrders"));
+const AdminUsers = lazy(() => import("@/pages/admin/AdminUsers"));
+const AdminHomeSections = lazy(() => import("@/pages/admin/AdminHomeSections"));
+const AdminCoupons = lazy(() => import("@/pages/admin/AdminCoupons"));
+const Wishlist = lazy(() => import("@/pages/Wishlist"));
+const About = lazy(() => import("@/pages/About"));
+const AdminLayout = lazy(() => import("@/components/layout/AdminLayout"));
 
 function App() {
   const { checkAuth, isAuthenticated, isLoading } = useAuth();
@@ -67,6 +71,7 @@ function App() {
           <Route path="/" element={<Home />} />
           <Route path="/products/:id" element={<ProductDetail />} />
           <Route path="/emi" element={<EMIInfo />} />
+          <Route path="/about" element={<About />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
 
@@ -83,7 +88,9 @@ function App() {
           path="/admin"
           element={
             <ProtectedRoute adminOnly>
-              <AdminLayout />
+              <Suspense fallback={<Spinner fullScreen />}>
+                <AdminLayout />
+              </Suspense>
             </ProtectedRoute>
           }
         >

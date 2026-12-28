@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { CouponInput } from "@/components/cart/CouponInput";
+import { InquiryButton } from "@/components/cart/InquiryButton";
 import useCouponStore from "@/store/couponStore";
 
 interface OrderSummaryProps {
@@ -65,6 +66,7 @@ export function OrderSummary({ subtotal, onCheckout }: OrderSummaryProps) {
       <Button className="mt-5 w-full" size="lg" onClick={onCheckout}>
         Proceed to Checkout
       </Button>
+      <InquiryButton />
     </div>
   );
 }

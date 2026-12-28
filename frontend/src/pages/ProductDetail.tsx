@@ -7,7 +7,8 @@ import useCartStore from "@/store/cartStore";
 import useWishlistStore from "@/store/wishlistStore";
 import { useAuth } from "@/hooks/useAuth";
 import { recordProductView } from "@/hooks/useRecentlyViewed";
-import Spinner from "@/components/shared/Spinner";
+import { AddSpark } from "@/components/shared/AddSpark";
+import { buildWhatsAppUrl } from "@/config/contact";
 import { Button } from "@/components/ui/button";
 import { ImageGallery } from "@/components/product/ImageGallery";
 import { ShareWishlistBar } from "@/components/product/ShareWishlistBar";
@@ -34,6 +35,8 @@ export default function ProductDetail() {
   const [quantity, setQuantity] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [isBuyingNow, setIsBuyingNow] = useState(false);
 
   const [similar, setSimilar] = useState<Product[]>([]);
@@ -50,6 +53,7 @@ export default function ProductDetail() {
 
     setIsLoading(true);
     setNotFound(false);
+    setLoadFailed(false);
 
     getProductById(id)
       .then((res) => {
@@ -59,13 +63,15 @@ export default function ProductDetail() {
         setQuantity(1);
         recordProductView(p._id);
       })
-      .catch(() => {
-        setNotFound(true);
+      .catch((err) => {
+        // only a missing product is "not found"; anything else can be retried
+        if ([400, 404].includes(err.response?.status)) setNotFound(true);
+        else setLoadFailed(true);
       })
       .finally(() => {
         setIsLoading(false);
       });
-  }, [id]);
+  }, [id, attempt]);
 
   useEffect(() => {
     if (!product?.category) return;
@@ -133,7 +139,25 @@ export default function ProductDetail() {
   };
 
   if (isLoading) {
-    return <Spinner fullScreen />;
+    return (
+      <div className="container grid animate-pulse gap-8 py-8 lg:grid-cols-[1fr_440px]" role="status" aria-label="Loading product">
+        <div className="aspect-square rounded-3xl bg-muted" />
+        <div className="space-y-4">
+          <div className="h-10 w-3/4 rounded bg-muted" />
+          <div className="h-8 w-1/3 rounded bg-muted" />
+          <div className="h-40 rounded-2xl bg-muted" />
+        </div>
+      </div>
+    );
+  }
+
+  if (loadFailed) {
+    return (
+      <div className="container flex min-h-[50vh] flex-col items-center justify-center gap-4 py-10 text-center">
+        <h1 className="text-xl font-semibold">We couldn't load this product</h1>
+        <Button onClick={() => setAttempt((n) => n + 1)}>Try again</Button>
+      </div>
+    );
   }
 
   if (notFound || !product) {
@@ -171,8 +195,12 @@ export default function ProductDetail() {
     ? product.mrp! - product.price
     : 0;
 
+  const whatsAppUrl = buildWhatsAppUrl(
+    `Hi! I have a question about ${product.name} (₹${product.price.toLocaleString("en-IN")}).`
+  );
+
   return (
-    <div className="container py-6 sm:py-8">
+    <div className="container py-6 pb-28 sm:py-8 md:pb-8">
 
       {/* Breadcrumb */}
       <nav
@@ -202,23 +230,23 @@ export default function ProductDetail() {
         </span>
       </nav>
 
-      <div className="md:flex md:items-start md:gap-8">
+      <div className="grid gap-6 md:grid-cols-2 md:items-start md:gap-8 lg:grid-cols-[1fr_440px] lg:gap-12">
 
         {/* Images */}
-        <div className="md:sticky md:top-20 md:w-[42%] md:shrink-0 md:self-start">
+        <div className="min-w-0 md:sticky md:top-32 md:self-start">
           <ShareWishlistBar
             productName={product.name}
             isWishlisted={isWishlisted}
             onToggleWishlist={handleWishlist}
           />
 
-          <div className="mt-2 overflow-hidden rounded-[14px] border border-border bg-card">
+          <div className="mx-auto mt-2 w-full max-w-[600px] overflow-hidden rounded-3xl bg-card p-2 sm:p-6">
             <ImageGallery product={product} />
           </div>
         </div>
 
         {/* Product Information */}
-        <div className="mt-6 md:mt-0 md:min-w-0 md:flex-1">
+        <div className="min-w-0">
 
           <div className="flex flex-col gap-5">
 
@@ -228,7 +256,7 @@ export default function ProductDetail() {
                 {product.category}
               </p>
 
-              <h1 className="mt-1 text-2xl font-bold leading-snug text-foreground sm:text-3xl">
+              <h1 className="mt-1 text-3xl font-bold leading-tight text-foreground sm:text-4xl">
                 {product.name}
               </h1>
 
@@ -366,6 +394,7 @@ export default function ProductDetail() {
                     : "Buy Now"}
                 </Button>
 
+                <AddSpark className="flex flex-1 [&>button]:w-full">
                 <Button
                   size="lg"
                   variant="outline"
@@ -379,9 +408,21 @@ export default function ProductDetail() {
                     ? "Adding..."
                     : "Add to Cart"}
                 </Button>
+                </AddSpark>
 
               </div>
             </div>
+
+            {whatsAppUrl && (
+              <a
+                href={whatsAppUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="-mt-2 flex h-11 items-center justify-center rounded-lg border border-success/40 text-sm font-semibold text-success hover:bg-success/10"
+              >
+                Ask on WhatsApp about this product
+              </a>
+            )}
 
             {/* Product Details */}
             <ProductKeyDetails
@@ -424,6 +465,17 @@ export default function ProductDetail() {
             products={similar}
             isLoading={similarLoading}
           />
+        </div>
+      )}
+
+      {!outOfStock && (
+        <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-border bg-card px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden">
+          <p className="font-display text-lg font-bold">₹{product.price.toLocaleString("en-IN")}</p>
+          <AddSpark className="ml-auto flex-1">
+            <Button size="lg" className="w-full" disabled={isMutating} onClick={handleAddToCart}>
+              {isMutating ? "Adding..." : "Add to cart"}
+            </Button>
+          </AddSpark>
         </div>
       )}
 

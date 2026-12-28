@@ -1,3 +1,4 @@
+import { errorMessage } from "@/utils/errors";
 import { useState, useRef, useEffect, FormEvent } from "react";
 import {
   Send,
@@ -80,12 +81,12 @@ const AIProductAssistant = () => {
     if (el) {
       el.scrollTo({
         top: el.scrollHeight,
-        behavior: "smooth",
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
       });
     }
   }, [messages, loading]);
 
-  const send = async (text: string) => {
+  const send = async (text: string, resend = false) => {
     const trimmed = text.trim();
 
     if (!trimmed || loading) return;
@@ -97,17 +98,20 @@ const AIProductAssistant = () => {
       timestamp: Date.now(),
     };
 
-    setMessages((prev) => [...prev, userMessage]);
+    if (!resend) setMessages((prev) => [...prev, userMessage]);
     setInput("");
     setLoading(true);
     setError(null);
 
     try {
-      const history: AssistantTurn[] = messages
+      // The server accepts at most 20 turns of 500 characters each.
+      const earlier = resend ? messages.slice(0, -1) : messages;
+      const history: AssistantTurn[] = earlier
         .filter((m) => m.id !== "welcome")
+        .slice(-20)
         .map((m) => ({
           role: m.role,
-          content: m.content,
+          content: m.content.slice(0, 500),
         }));
 
       const res = await askAssistant(
@@ -133,9 +137,7 @@ const AIProductAssistant = () => {
     } catch (err) {
       console.error("AI assistant error:", err);
 
-      setError(
-        "I couldn't reach the shopping assistant. Please try again."
-      );
+      setError(errorMessage(err, "I couldn't reach the shopping assistant."));
     } finally {
       setLoading(false);
 
@@ -177,8 +179,6 @@ const AIProductAssistant = () => {
         <div className="flex items-center gap-3">
           <div className="relative flex h-10 w-10 items-center justify-center rounded-2xl bg-primary shadow-sm">
             <Sparkles className="h-5 w-5 text-primary-foreground" />
-
-            <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-background bg-emerald-500" />
           </div>
 
           <div>
@@ -186,10 +186,6 @@ const AIProductAssistant = () => {
               <p className="text-sm font-semibold text-foreground">
                 Shopping Assistant
               </p>
-
-              <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-600">
-                Online
-              </span>
             </div>
 
             <p className="text-xs text-muted-foreground">
@@ -399,10 +395,10 @@ const AIProductAssistant = () => {
 
               <button
                 type="button"
-                onClick={() => setError(null)}
+                onClick={() => send(messages[messages.length - 1].content, true)}
                 className="ml-2 font-medium underline"
               >
-                Dismiss
+                Try again
               </button>
             </div>
           )}
@@ -421,6 +417,7 @@ const AIProductAssistant = () => {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Tell me what you're looking for..."
+            maxLength={500}
             disabled={loading}
             className="h-10 border-0 bg-transparent px-3 shadow-none focus-visible:ring-0"
           />

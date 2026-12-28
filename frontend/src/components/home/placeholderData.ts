@@ -1,4 +1,3 @@
-
 export interface PlaceholderBrand {
   id: string;
   name: string;
@@ -12,35 +11,4 @@ export const PLACEHOLDER_BRANDS: PlaceholderBrand[] = [
   { id: "b4", name: "Whirlpool", initials: "WH" },
   { id: "b5", name: "Godrej", initials: "GO" },
   { id: "b6", name: "Havells", initials: "HA" },
-];
-
-export interface PlaceholderReview {
-  id: string;
-  customerName: string;
-  rating: number;
-  comment: string;
-}
-
-export const PLACEHOLDER_REVIEWS: PlaceholderReview[] = [
-  {
-    id: "r1",
-    customerName: "Ananya R.",
-    rating: 5,
-    comment:
-      "Delivery was quick and the packaging felt genuinely premium. Exactly what I ordered, no surprises.",
-  },
-  {
-    id: "r2",
-    customerName: "Rohit S.",
-    rating: 4,
-    comment:
-      "Good value for the price. Setup was simple and support answered my question within a day.",
-  },
-  {
-    id: "r3",
-    customerName: "Meera K.",
-    rating: 5,
-    comment:
-      "Second time ordering electronics here — consistent quality and the checkout process is smooth.",
-  },
 ];

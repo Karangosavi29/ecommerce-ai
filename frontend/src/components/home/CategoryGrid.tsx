@@ -1,4 +1,3 @@
-import { motion } from "framer-motion";
 import {
   Smartphone,
   Laptop,
@@ -53,17 +52,7 @@ export function CategoryGrid({
   return (
     <section id="categories" className="bg-background py-8">
       <div className="container">
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="mb-5"
-        >
-          <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-            Explore
-          </p>
-          <h2 className="text-2xl font-bold">Shop by Category</h2>
-        </motion.div>
+        <h2 className="mb-5 text-2xl font-bold tracking-tight">Shop by category</h2>
 
         {isLoading ? (
           <div className="flex gap-4">
@@ -97,8 +86,8 @@ export function CategoryGrid({
                   >
                     <Icon className="h-5 w-5" />
                   </span>
-                  <span className="line-clamp-1 text-sm font-semibold capitalize text-foreground">
-                    {cat === "all" ? "All Products" : cat}
+                  <span className="line-clamp-2 text-sm font-semibold capitalize leading-tight text-foreground">
+                    {cat === "all" ? "All products" : cat === "tv-appliances" ? "TV & appliances" : cat}
                   </span>
                 </button>
               );

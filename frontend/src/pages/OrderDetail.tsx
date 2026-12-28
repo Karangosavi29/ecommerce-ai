@@ -1,3 +1,4 @@
+import { LoadError } from "@/components/shared/LoadError";
 import { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { Package, MapPin, CreditCard } from "lucide-react";
@@ -18,6 +19,7 @@ export default function OrderDetail() {
   const [order, setOrder] = useState<Order | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
 
   useEffect(() => {
@@ -25,7 +27,7 @@ export default function OrderDetail() {
     setIsLoading(true);
     getOrderById(orderId)
       .then((res) => setOrder(res.data.order ?? res.data))
-      .catch(() => setNotFound(true))
+      .catch((err) => ([400, 404].includes(err.response?.status) ? setNotFound(true) : setLoadFailed(true)))
       .finally(() => setIsLoading(false));
   }, [orderId]);
 
@@ -33,6 +35,8 @@ export default function OrderDetail() {
   const handleCancelled = (updated?: unknown) => setOrder(updated as Order);
 
   if (isLoading) return <Spinner fullScreen />;
+
+  if (loadFailed) return <LoadError what="this order" />;
 
   if (notFound || !order) {
     return (
@@ -156,6 +160,10 @@ export default function OrderDetail() {
               <p>
                 Status: <span className="font-medium capitalize text-foreground">{order.paymentStatus}</span>
               </p>
+              {order.orderStatus === "cancelled" && order.paymentStatus === "paid" && (
+                <p className="text-destructive">Your refund has not started yet. Please contact us.</p>
+              )}
+              {order.paymentStatus === "refunded" && <p>Your refund has been started. Banks can take a few days.</p>}
             </CardContent>
           </Card>
 

@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ShoppingCart, User, Menu, X, LayoutDashboard, Search, Heart, Landmark, MessageCircle, MapPin } from "lucide-react";
 import { useState, useEffect, useRef, type FormEvent } from "react";
 import { createPortal } from "react-dom";
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import useCartStore from "@/store/cartStore";
 import useWishlistStore from "@/store/wishlistStore";
+import { StoreStatus } from "@/components/shared/StoreStatus";
 import { buildWhatsAppUrl, STORE_MAPS_URL } from "@/config/contact";
 import {
   DropdownMenu,
@@ -29,6 +30,9 @@ const CATEGORY_LINKS = [
 export default function Navbar() {
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const activeCategory = new URLSearchParams(location.search).get("category");
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const drawerRef = useRef<HTMLDivElement>(null);
@@ -48,13 +52,31 @@ export default function Navbar() {
     };
   }, [mobileOpen]);
 
+  // Close the menu whenever the page changes.
+  useEffect(() => setMobileOpen(false), [location.pathname, location.search]);
+
+  // Keyboard users: move into the menu, stay in it, and return to the button on close.
   useEffect(() => {
+    if (!mobileOpen) return;
+    const items = () => [...(drawerRef.current?.querySelectorAll<HTMLElement>("a[href], button") ?? [])];
+    const focusTimer = window.setTimeout(() => items()[0]?.focus(), 50);
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMobileOpen(false);
+      if (e.key === "Escape") return setMobileOpen(false);
+      if (e.key !== "Tab") return;
+      const list = items();
+      const edge = e.shiftKey ? list[0] : list[list.length - 1];
+      if (document.activeElement === edge) {
+        e.preventDefault();
+        (e.shiftKey ? list[list.length - 1] : list[0])?.focus();
+      }
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.removeEventListener("keydown", onKeyDown);
+      menuButtonRef.current?.focus();
+    };
+  }, [mobileOpen]);
 
   const handleLogout = async () => {
     await logout();
@@ -78,7 +100,7 @@ export default function Navbar() {
     <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
       {/* Row 1: logo, search, actions */}
       <div className="container flex h-16 items-center gap-4">
-        <Link to="/" className="shrink-0 text-lg font-extrabold tracking-tight text-foreground">
+        <Link to="/" className="shrink-0 font-display text-xl font-extrabold tracking-tight text-foreground">
           GIRI<span className="text-primary">Electronics</span>
         </Link>
 
@@ -156,6 +178,7 @@ export default function Navbar() {
           )}
 
           <Button
+            ref={menuButtonRef}
             variant="ghost"
             size="icon"
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
@@ -175,7 +198,8 @@ export default function Navbar() {
             <Link
               key={cat.slug}
               to={`/?category=${cat.slug}`}
-              className="whitespace-nowrap text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+              aria-current={activeCategory === cat.slug ? "page" : undefined}
+              className="whitespace-nowrap border-b-2 border-transparent py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:border-marigold aria-[current=page]:text-foreground"
             >
               {cat.label}
             </Link>
@@ -189,6 +213,10 @@ export default function Navbar() {
           >
             <Landmark className="h-3.5 w-3.5" />
             EMI
+          </Link>
+
+          <Link to="/about" className="whitespace-nowrap text-sm font-medium text-muted-foreground hover:text-foreground">
+            About us
           </Link>
 
           {generalWhatsAppUrl && (
@@ -243,7 +271,7 @@ export default function Navbar() {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.2 }}
-                className="fixed inset-0 z-40 bg-black/40 md:hidden"
+                className="fixed inset-0 z-[55] bg-black/40 md:hidden"
                 onClick={() => setMobileOpen(false)}
                 aria-hidden="true"
               />
@@ -256,7 +284,7 @@ export default function Navbar() {
                 animate={{ x: 0 }}
                 exit={{ x: "100%" }}
                 transition={{ type: "spring", stiffness: 320, damping: 32 }}
-                className="fixed inset-y-0 right-0 z-50 flex w-[85%] max-w-sm flex-col overflow-y-auto bg-background shadow-soft-xl md:hidden"
+                className="fixed inset-y-0 right-0 z-[60] flex w-[85%] max-w-sm flex-col overflow-y-auto bg-background shadow-soft-xl md:hidden"
               >
                 <div className="flex items-center justify-between border-b border-border p-4">
                   <span className="text-base font-bold">Menu</span>
@@ -265,15 +293,19 @@ export default function Navbar() {
                   </Button>
                 </div>
 
+                <div className="bg-ink px-4 py-3 text-white">
+                  <StoreStatus />
+                </div>
+
                 <div className="flex flex-col gap-1 p-3">
-                  <p className="px-2 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  <p className="px-3 pb-1 pt-2 text-sm font-semibold text-muted-foreground">
                     Shop by category
                   </p>
                   {CATEGORY_LINKS.map((cat) => (
                     <Link
                       key={cat.slug}
                       to={`/?category=${cat.slug}`}
-                      className="rounded-md px-3 py-2.5 text-sm font-medium hover:bg-accent"
+                      className="rounded-md px-3 py-3 text-sm font-medium hover:bg-accent"
                       onClick={() => setMobileOpen(false)}
                     >
                       {cat.label}
@@ -284,11 +316,15 @@ export default function Navbar() {
 
                   <Link
                     to="/emi"
-                    className="flex items-center gap-2 rounded-md px-3 py-2.5 text-sm font-medium hover:bg-accent"
+                    className="flex items-center gap-2 rounded-md px-3 py-3 text-sm font-medium hover:bg-accent"
                     onClick={() => setMobileOpen(false)}
                   >
                     <Landmark className="h-4 w-4" />
                     EMI Financing
+                  </Link>
+
+                  <Link to="/about" className="rounded-md px-3 py-3 text-sm font-medium hover:bg-accent">
+                    About us
                   </Link>
 
                   {generalWhatsAppUrl && (
@@ -318,8 +354,8 @@ export default function Navbar() {
                   )}
 
                   <Link
-                    to="/?tab=wishlist"
-                    className="flex items-center justify-between rounded-md px-3 py-2.5 text-sm font-medium hover:bg-accent"
+                    to="/wishlist"
+                    className="flex items-center justify-between rounded-md px-3 py-3 text-sm font-medium hover:bg-accent"
                     onClick={() => setMobileOpen(false)}
                   >
                     Wishlist
@@ -334,14 +370,14 @@ export default function Navbar() {
                     <>
                       <Link
                         to="/profile"
-                        className="rounded-md px-3 py-2.5 text-sm font-medium hover:bg-accent"
+                        className="rounded-md px-3 py-3 text-sm font-medium hover:bg-accent"
                         onClick={() => setMobileOpen(false)}
                       >
                         Profile
                       </Link>
                       <Link
                         to="/orders"
-                        className="rounded-md px-3 py-2.5 text-sm font-medium hover:bg-accent"
+                        className="rounded-md px-3 py-3 text-sm font-medium hover:bg-accent"
                         onClick={() => setMobileOpen(false)}
                       >
                         My Orders
@@ -349,7 +385,7 @@ export default function Navbar() {
                       {isAdmin && (
                         <Link
                           to="/admin"
-                          className="rounded-md px-3 py-2.5 text-sm font-medium hover:bg-accent"
+                          className="rounded-md px-3 py-3 text-sm font-medium hover:bg-accent"
                           onClick={() => setMobileOpen(false)}
                         >
                           Admin Dashboard

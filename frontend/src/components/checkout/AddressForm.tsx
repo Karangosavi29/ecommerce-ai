@@ -27,6 +27,7 @@ export function AddressForm({ address, errors, onChange }: AddressFormProps) {
             <Label htmlFor="fullName">Full name</Label>
             <Input
               id="fullName"
+              autoComplete="name"
               value={address.fullName}
               onChange={(e) => onChange("fullName", e.target.value)}
               aria-invalid={!!errors.fullName}
@@ -37,6 +38,9 @@ export function AddressForm({ address, errors, onChange }: AddressFormProps) {
             <Label htmlFor="phone">Phone</Label>
             <Input
               id="phone"
+              autoComplete="tel-national"
+              inputMode="numeric"
+              maxLength={10}
               value={address.phone}
               onChange={(e) => onChange("phone", e.target.value)}
               placeholder="10-digit mobile number"
@@ -50,6 +54,7 @@ export function AddressForm({ address, errors, onChange }: AddressFormProps) {
           <Label htmlFor="addressLine1">Address line 1</Label>
           <Input
             id="addressLine1"
+            autoComplete="address-line1"
             value={address.addressLine1}
             onChange={(e) => onChange("addressLine1", e.target.value)}
             aria-invalid={!!errors.addressLine1}
@@ -61,6 +66,7 @@ export function AddressForm({ address, errors, onChange }: AddressFormProps) {
           <Label htmlFor="addressLine2">Address line 2 (optional)</Label>
           <Input
             id="addressLine2"
+            autoComplete="address-line2"
             value={address.addressLine2}
             onChange={(e) => onChange("addressLine2", e.target.value)}
           />
@@ -71,6 +77,7 @@ export function AddressForm({ address, errors, onChange }: AddressFormProps) {
             <Label htmlFor="city">City</Label>
             <Input
               id="city"
+              autoComplete="address-level2"
               value={address.city}
               onChange={(e) => onChange("city", e.target.value)}
               aria-invalid={!!errors.city}
@@ -81,6 +88,7 @@ export function AddressForm({ address, errors, onChange }: AddressFormProps) {
             <Label htmlFor="state">State</Label>
             <Input
               id="state"
+              autoComplete="address-level1"
               value={address.state}
               onChange={(e) => onChange("state", e.target.value)}
               aria-invalid={!!errors.state}
@@ -91,6 +99,9 @@ export function AddressForm({ address, errors, onChange }: AddressFormProps) {
             <Label htmlFor="pincode">Pincode</Label>
             <Input
               id="pincode"
+              autoComplete="postal-code"
+              inputMode="numeric"
+              maxLength={6}
               value={address.pincode}
               onChange={(e) => onChange("pincode", e.target.value)}
               aria-invalid={!!errors.pincode}

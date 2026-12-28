@@ -1,3 +1,5 @@
+import { errorMessage } from "@/utils/errors";
+import { LoadError } from "@/components/shared/LoadError";
 import { useEffect, useState, useRef, type FormEvent } from "react";
 import toast from "react-hot-toast";
 import { Pencil, Trash2, Plus, ImagePlus, X, Sparkles, GripHorizontal } from "lucide-react";
@@ -64,6 +66,7 @@ const NEW_CATEGORY_VALUE = "__new_category__";
 export default function AdminProducts() {
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<FormState>(emptyForm);
@@ -86,7 +89,7 @@ export default function AdminProducts() {
     setIsLoading(true);
     getAdminProducts()
       .then((res) => setProducts(res.data.products ?? []))
-      .catch(() => toast.error("Failed to load products"))
+      .catch(() => setLoadFailed(true))
       .finally(() => setIsLoading(false));
   };
 
@@ -170,7 +173,7 @@ export default function AdminProducts() {
         toast.error("Couldn't generate a description — try again");
       }
     } catch (err) {
-      toast.error("Failed to generate description");
+      toast.error(errorMessage(err, "Failed to generate description"));
     } finally {
       setIsGeneratingDescription(false);
     }
@@ -193,7 +196,7 @@ export default function AdminProducts() {
         toast.error("Couldn't generate specifications — try again");
       }
     } catch (err) {
-      toast.error("Failed to generate specifications");
+      toast.error(errorMessage(err, "Failed to generate specifications"));
     } finally {
       setIsGeneratingSpecs(false);
     }
@@ -307,7 +310,7 @@ export default function AdminProducts() {
       fetchProducts();
       fetchCategories(); // pick up a newly-added category for next time
     } catch (err) {
-      toast.error(editingId ? "Failed to update product" : "Failed to create product");
+      toast.error(errorMessage(err, editingId ? "Failed to update product" : "Failed to create product"));
     } finally {
       setIsSubmitting(false);
     }
@@ -325,6 +328,7 @@ export default function AdminProducts() {
   };
 
   if (isLoading) return <Spinner fullScreen />;
+  if (loadFailed) return <LoadError what="the products" />;
 
   return (
     <div className="container py-8">
